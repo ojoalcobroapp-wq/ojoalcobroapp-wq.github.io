@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fyDHoW8GKDm2nuyquSi2j1hMx6GFCHZPv1X8LUl44O8='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ojo al Cobro</title>
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Calcula gratis cuánto pagas al año en suscripciones (Netflix, Spotify, ChatGPT, iCloud…) y recibe avisos antes de cada cobro. Sin registro y sin conectar el banco.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ojoalcobroapp-wq.github.io/">
+<meta property="og:image" content="https://ojoalcobroapp-wq.github.io/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:title" content="¿Cuánto pagas al año en suscripciones? | Ojo al Cobro">
+<meta property="og:description" content="Márcalas en un minuto y mira el total al año. Sin registro y sin conectar el banco.">
+<meta property="og:locale" content="es_ES">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* VOICE trustworthy money tool, calm and precise, like a modern bank app
+   IDEA a personal statement of recurring charges: each service a card, the year total as the headline figure
+   PICTURE a glowing donut of the year split by category, total in its centre, on a deep night-blue band
+   COLOUR white ground, ink #0b1220, trust blue #2f6bff for actions and selection, green #12b76a for savings; category hues only in charts
+   TYPE Archivo 800 semi-expanded for figures and titles, Archivo 400/600 for text
+   LAYOUT laptop: nav + title, trust points and figures left, donut right; then search, chips, card grid, summary + plans; phone: stacked, sticky total bar */
+@font-face{font-family:Archivo;src:url(archivo-var.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#090c13);--bg2:light-dark(#f6f8fc,#0d111b);--card:light-dark(#fff,#111622);--ink:light-dark(#0b1220,#eef1f7);--mut:light-dark(#5b6476,#97a0b3);--line:light-dark(#e4e8f0,#232a3a);--soft:light-dark(#f2f5fa,#171d2b);--blue:light-dark(#2f6bff,#5b8cff);--blues:light-dark(#eef3ff,#14203d);--green:light-dark(#0f9f5c,#3fd68c);--greens:light-dark(#e8f8ef,#0f2a1d);--hero:#070b19;--heroink:#f5f7fb;--heromut:#9aa6bf}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.band{padding:clamp(28px,4.5vw,64px) max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3,.fig-n{font-family:Archivo,system-ui,sans-serif;font-stretch:108%;font-weight:800;letter-spacing:-.025em;line-height:1.04;margin:0}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;background:var(--hero);color:var(--heroink);overflow:hidden;padding-top:18px}
+.hero::before{content:"";position:absolute;width:780px;height:780px;right:-180px;top:-260px;background:radial-gradient(circle,#2f6bff55 0,#2f6bff1a 38%,transparent 66%);pointer-events:none}
+.hero::after{content:"";position:absolute;inset:auto 0 0 0;height:1px;background:linear-gradient(90deg,transparent,#ffffff22,transparent)}
+.nav{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:clamp(28px,5vw,56px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-stretch:108%;letter-spacing:-.02em;font-size:17px;color:#fff;text-decoration:none}
+.brand svg{width:30px;height:30px}
+.nav a.cta{color:#fff;text-decoration:none;font-weight:700;font-size:14px;border:1px solid #ffffff33;border-radius:999px;padding:9px 16px;white-space:nowrap}
+.nav a.cta:hover{background:#ffffff14}
+.hgrid{position:relative;display:grid;gap:32px;align-items:center}
+@media(min-width:880px){.hgrid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.hero h1{font-size:clamp(36px,5.2vw,58px);max-width:13ch;text-wrap:balance}
+.hero .lead{color:var(--heromut);margin:16px 0 0;max-width:46ch;font-size:17px}
+.trust{display:flex;flex-wrap:wrap;gap:8px 18px;margin:20px 0 0;padding:0;list-style:none;font-size:14px;color:#dfe5f2}
+.trust li{display:flex;align-items:center;gap:7px}
+.trust svg{width:18px;height:18px;flex:none}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:28px;max-width:560px}
+.stat{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:16px;padding:14px 14px 12px}
+.stat b{display:block;font-size:clamp(19px,2.4vw,25px);font-stretch:108%;font-weight:800;color:#fff}
+.stat span{font-size:13px;color:var(--heromut)}
+.stat.save b{color:#4ade95}
+.hcta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.hcta .btn{display:inline-flex;align-items:center;text-decoration:none}
+.hcta .btn.ghostw{background:#ffffff14;color:#fff;border:1px solid #ffffff2e}
+.hcta .btn.ghostw:hover{background:#ffffff24;filter:none}
+.donut{position:relative;width:min(100%,380px,68vw);aspect-ratio:1;margin:0 auto}
+.donut::before{content:"";position:absolute;inset:14%;border-radius:50%;background:radial-gradient(circle,#2f6bff30,transparent 70%);filter:blur(6px)}
+.donut svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.donut .ctr{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.donut .ctr span{font-size:14px;color:var(--heromut)}
+.donut .ctr .fig-n{font-size:clamp(40px,6vw,62px);color:#fff}
+.donut .ctr small{font-size:13px;color:var(--heromut);margin-top:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:16px;font-size:13px;color:#c9d2e3}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+<header class="band hero">
+  <div class="in">
+    <nav class="nav" aria-label="Principal">
+      <a class="brand" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2f6bff"/><path d="M9 21.5h14M9 16h10M9 10.5h6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="23" cy="10.5" r="2.6" fill="#4ade95"/></svg>Ojo al Cobro</a>
+      <a class="cta" href="#avisos">Avisos antes de cada cobro</a>
+    </nav>
+    <div class="hgrid">
+      <div>
+        <h1>¿Cuánto pagas al año en suscripciones?</h1>
+        <p class="lead">Marca las que tienes, elige tu plan y ajusta el precio si pagas otro. En un minuto ves el total y lo que podrías ahorrar.</p>
+        <ul class="trust">
+          <li><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#12b76a"/><path d="m7.5 12.3 3 3 6-6.3" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Sin registro</li>
+          <li><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#12b76a"/><path d="m7.5 12.3 3 3 6-6.3" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Sin conectar el banco</li>
+          <li><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#12b76a"/><path d="m7.5 12.3 3 3 6-6.3" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Tus datos se quedan en tu navegador</li>
+        </ul>
+        <div class="stats">
+          <div class="stat"><b class="num" id="sMes">0 €</b><span>al mes</span></div>
+          <div class="stat"><b class="num" id="sN">0</b><span>suscripciones</span></div>
+          <div class="stat save"><b class="num" id="sAhorro">—</b><span id="sAhLbl">marca las que casi no usas</span></div>
+        </div>
+        <div class="hcta"><a class="btn" href="#avisos">Avísame antes de cada cobro</a><button class="btn ghostw" type="button" data-share>Compartir mi total</button></div>
+      </div>
+      <div>
+        <div class="donut"><svg viewBox="0 0 200 200" id="donut" aria-hidden="true"></svg><div class="ctr"><span>Pagas al año</span><b class="fig-n num" id="sAnio">0 €</b><small id="sDia">0 € al día</small></div></div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+.tools{display:grid;gap:14px}
+.th{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.th h2{font-size:clamp(24px,3vw,32px)}
+.th p{margin:4px 0 0;color:var(--mut);font-size:15px}
+.search{position:relative}
+.search input{width:100%;font:16px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px 14px 46px;min-height:54px;box-shadow:0 1px 2px #1018280d}
+.search input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent)}
+.search svg{position:absolute;left:16px;top:50%;width:18px;height:18px;transform:translateY(-50%);stroke:var(--mut)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.chip{flex:none;font:600 14px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:0 16px;min-height:40px;cursor:pointer;transition:background .15s,border-color .15s}
+.chip:hover{border-color:var(--blue)}
+.chip[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+@media(min-width:900px){.chips{flex-wrap:wrap;overflow:visible}}
+.note{font-size:13px;color:var(--mut);margin:0}
+.ap{display:inline-block;font-size:12px;font-weight:600;color:var(--mut);background:var(--soft);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+</style>
+<section class="band" style="padding-bottom:0;background:var(--bg2)" aria-label="Buscar suscripciones">
+  <div class="in tools">
+    <div class="th"><div><h2>Tus suscripciones</h2><p>Activa las que pagas, pon su fecha de cobro y cambia el precio si pagas otro.</p></div><button class="btn sec" type="button" id="reset">Empezar de cero</button></div>
+    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="q" placeholder="Busca entre más de 80 suscripciones" autocomplete="off" aria-label="Buscar suscripción"></label>
+    <div class="chips" id="chips" role="toolbar" aria-label="Filtrar por categoría"></div>
+    <p class="note">Precios orientativos en España (diciembre de 2026). Al abrir hay cuatro de ejemplo: pulsa «Empezar de cero» para quitarlas.</p>
+  </div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,268px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px;align-content:start;box-shadow:0 1px 2px #1018280a;transition:border-color .15s,box-shadow .15s,transform .15s}
+.card:hover{box-shadow:0 8px 24px -12px #10182833;transform:translateY(-1px)}
+.card.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue) inset,0 8px 24px -14px color-mix(in srgb,var(--blue) 60%,transparent);background:linear-gradient(180deg,var(--blues),var(--card) 60%)}
+.head{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center}
+.logo{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font:800 15px Archivo,system-ui,sans-serif;font-stretch:100%;letter-spacing:-.02em;box-shadow:inset 0 -2px 0 #0000001f,inset 0 1px 0 #ffffff33}
+.nm{font-weight:700;line-height:1.2}
+.ct{font-size:13px;color:var(--mut)}
+.sw{position:relative;width:48px;height:28px;flex:none}
+.sw input{position:absolute;inset:-8px;width:64px;height:44px;opacity:0;margin:0;cursor:pointer;z-index:1}
+.sw span{position:absolute;inset:0;border-radius:999px;background:light-dark(#d5dbe6,#2c3446);transition:background .15s}
+.sw span::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .15s}
+.sw input:checked+span{background:var(--blue)}
+.sw input:checked+span::after{transform:translateX(20px)}
+.sw input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.card select{width:100%;font:15px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--soft);border:1px solid transparent;border-radius:11px;padding:0 10px;min-height:44px}
+.price{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:11px;padding:0 12px;min-height:46px;border:1px solid transparent;transition:border-color .15s,background .15s}
+.price:focus-within{border-color:var(--blue);background:var(--card);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 15%,transparent)}
+.price svg{width:15px;height:15px;stroke:var(--mut);flex:none}
+.price input{flex:1;width:100%;font:800 18px Archivo,system-ui,sans-serif;font-stretch:104%;color:var(--ink);background:none;border:0;padding:0;min-height:44px;text-align:right;font-variant-numeric:tabular-nums}
+.price input:focus{outline:none}
+.price .per{font-size:14px;color:var(--mut);white-space:nowrap}
+.baja{border-top:1px solid var(--line);padding-top:8px;font-size:14px}
+.baja summary{cursor:pointer;font-weight:700;color:var(--blue);list-style:none;display:flex;align-items:center;gap:6px;min-height:32px}
+.baja summary::-webkit-details-marker{display:none}
+.baja summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+.baja[open] summary::after{transform:rotate(225deg) translateY(-1px)}
+.baja ol{margin:4px 0 8px;padding-left:20px;display:grid;gap:4px}
+.baja .bn{margin:0 0 8px;font-size:13px;color:var(--mut);background:var(--soft);border-radius:10px;padding:8px 10px}
+.blink{font-weight:700;color:var(--blue);font-size:13px;text-decoration:none}
+.blink:hover{text-decoration:underline}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mut);min-height:24px}
+.link{background:none;border:0;padding:0;font:700 13px Archivo,system-ui,sans-serif;color:var(--blue);cursor:pointer;min-height:32px}
+.rare{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:32px}
+.rare input{width:18px;height:18px;accent-color:var(--green);margin:0}
+.card:not(.on) .rare{display:none}
+.add{border:1.5px dashed light-dark(#c3cbda,#344058);background:transparent;box-shadow:none}
+.add:hover{border-color:var(--blue)}
+.add .big{width:100%;min-height:100%;display:grid;place-content:center;justify-items:center;gap:6px;text-align:center;background:none;border:0;color:var(--ink);cursor:pointer;font:700 16px Archivo,system-ui,sans-serif;padding:20px}
+.add .big b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--blue);color:#fff;font-size:26px;line-height:1}
+.add .big span{font:400 13px Archivo,system-ui,sans-serif;color:var(--mut)}
+.add form{display:grid;gap:8px}
+.add input,.add form select{width:100%;font:16px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:11px;padding:0 12px;min-height:44px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.btn{font:700 15px Archivo,system-ui,sans-serif;min-height:46px;padding:0 20px;border:0;border-radius:12px;background:var(--blue);color:#fff;cursor:pointer;transition:filter .15s}
+.btn:hover{filter:brightness(1.08)}
+.btn.sec{background:var(--soft);color:var(--ink)}
+.empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:28px 0}
+.body{display:grid;gap:12px}
+.from{display:none}
+.aprox{margin:-4px 0 0;font-size:12px;color:var(--mut)}
+.when{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
+.when input{font:15px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--soft);border:1px solid transparent;border-radius:10px;padding:0 10px;min-height:40px;max-width:11.5em}
+.card:not(.on) .when{display:none}
+.more{grid-column:1/-1;display:flex;justify-content:center;padding-top:6px}
+@media(max-width:600px){.card{padding:12px 14px;gap:10px}.card:not(.on) .body{display:none}.card:not(.on) .from{display:inline}.card:not(.on):hover{transform:none}}
+</style>
+<main class="band" id="lista" style="padding-top:18px;background:var(--bg2)">
+  <div class="in grid" id="grid" aria-live="polite"></div>
+</main>
+
+<style>
+.sum .in{display:grid;gap:20px}
+@media(min-width:900px){.sum .in{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(20px,2.6vw,30px);box-shadow:0 1px 2px #1018280a,0 12px 32px -20px #10182826}
+.panel h2{font-size:clamp(24px,2.6vw,30px);margin-bottom:4px;text-wrap:balance}
+.panel .sub{color:var(--mut);font-size:14px;margin:0 0 14px}
+.lines{list-style:none;margin:0;padding:0}
+.lines li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.lines li .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.lines li .n small{color:var(--mut);font-size:13px;font-weight:400}
+.lines li .num{font-weight:700}
+.lines li .lb{grid-column:1/-1;height:6px;border-radius:6px;background:var(--soft);overflow:hidden}
+.lines li .lb i{display:block;height:100%;border-radius:6px}
+.lines li.rr .n::after{content:" · casi no la uso";color:var(--green);font-size:13px;font-weight:600}
+.tot{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:2px solid var(--ink);padding-top:14px;margin-top:4px}
+.tot .fig-n{font-size:clamp(36px,4.6vw,50px);color:var(--ink)}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px;margin-top:16px}
+.cmp div{background:var(--soft);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--mut)}
+.cmp b{display:block;color:var(--ink);font-size:22px;font-stretch:108%}
+.savebox{display:flex;gap:10px;align-items:center;margin-top:12px;background:var(--greens);color:var(--green);border-radius:14px;padding:12px 14px;font-size:15px;font-weight:600}
+.savebox[hidden]{display:none}
+</style>
+
+<style>
+.calw{display:grid;gap:20px}
+@media(min-width:900px){.calw{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:6px}
+.dow{font-size:12px;font-weight:700;color:var(--mut);text-align:center;padding-bottom:2px}
+.day{position:relative;min-height:64px;border-radius:12px;background:var(--soft);padding:6px;display:grid;align-content:space-between;justify-items:start}
+.day .dn{font-size:13px;font-weight:700}
+.day.past{opacity:.5}
+.day.today{box-shadow:inset 0 0 0 2px var(--blue)}
+.day.has{background:var(--blues)}
+.dots{display:flex;gap:3px;flex-wrap:wrap}
+.dots i{width:8px;height:8px;border-radius:50%}
+.dt{font-size:12px;font-weight:700}
+@media(max-width:520px){.day{min-height:52px;padding:4px;border-radius:9px}.dt{font-size:10px}.dots i{width:6px;height:6px}}
+.next{list-style:none;margin:0 0 12px;padding:0}
+.next li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.next .nd{display:grid;text-align:center;background:var(--soft);border-radius:12px;padding:6px 10px;min-width:64px}
+.next .nd b{font-size:15px}
+.next small{font-size:12px;color:var(--mut)}
+.next .nn{display:grid;min-width:0}
+.next .nn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.next .nn small{color:var(--blue);font-weight:600}
+.next .num{font-weight:700}
+.next .none{display:block;color:var(--mut)}
+.day .bell{position:absolute;top:6px;right:6px;width:13px;height:13px;color:#e08600}
+.day.rem:not(.has){background:color-mix(in srgb,#ffb020 14%,var(--soft))}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--mut)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:9px;height:9px;border-radius:50%;background:var(--blue)}
+.legend svg{width:13px;height:13px;color:#e08600}
+.antes{display:grid;justify-items:start;gap:8px;margin:4px 0 12px;font-size:14px;font-weight:600}
+.seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--mut);padding:0 14px;min-height:38px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card,#fff);color:var(--ink,inherit);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.seg button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+@media(max-width:520px){.day .bell{top:4px;right:4px;width:10px;height:10px}}
+.calcta{display:inline-flex;align-items:center;text-decoration:none;margin-top:10px}
+</style>
+<section class="band" id="calendario" aria-labelledby="calTitle" style="padding-bottom:0">
+  <div class="in calw">
+    <div class="panel"><h2 id="calTitle">Tus cobros del mes</h2><p class="sub" id="calSub"></p><div class="cal" id="cal" aria-label="Calendario de cobros y avisos"></div><div class="legend"><span><i></i>Día de cobro</span><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8a4 4 0 0 0-4 4v2.6L2.8 10.6c-.3.5 0 1.1.6 1.1h9.2c.6 0 .9-.6.6-1.1L12 8.4V5.8a4 4 0 0 0-4-4Zm-1.6 11a1.6 1.6 0 0 0 3.2 0Z" fill="currentColor"/></svg>Día del aviso</span></div></div>
+    <div class="panel"><h2>Próximos cobros</h2><div class="antes"><span>¿Con cuánta antelación te avisamos?</span><div class="seg" id="antes" role="group" aria-label="Con cuántos días de antelación"><button type="button" data-antes="1" aria-pressed="false">1 día</button><button type="button" data-antes="3" aria-pressed="true">3 días</button><button type="button" data-antes="7" aria-pressed="false">1 semana</button></div></div><p class="sub" id="nextSub">Con el plan Completo te avisaríamos 3 días antes de cada cobro, en el móvil o en tu calendario.</p><ul class="next" id="next"></ul><p class="note" id="sinFecha"></p><a class="btn calcta" href="#avisos">Quiero estos avisos</a></div>
+  </div>
+</section>
+
+<section class="band sum" id="resumen" aria-label="Tu resumen">
+  <div class="in">
+    <div class="panel">
+      <h2>Tu resumen</h2>
+      <p class="sub" id="sumSub">Ordenadas de más cara a más barata, en euros al mes.</p>
+      <ul class="lines" id="lines"></ul>
+      <div class="tot"><span>Total al año</span><b class="fig-n num" id="tAnio">0 €</b></div>
+      <div class="cmp" id="cmp"></div>
+      <p class="savebox" id="save" hidden></p>
+    </div>
+
+    <style>
+    .wait{scroll-margin-top:16px}
+    .wait p{margin:8px 0 16px;color:var(--mut)}
+    .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:10px;margin:0 0 8px}
+    .plan{position:relative;border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:6px;align-content:start}
+    .plan.pro{border:2px solid var(--blue);background:var(--blues)}
+    .plan .badge{position:absolute;top:-11px;right:14px;background:var(--blue);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px}
+    .plan b{font-size:15px}
+    .plan span.pr{font-size:26px;font-weight:800;font-stretch:108%;color:var(--ink)}
+    .plan .pr small{font-size:14px;font-weight:400;color:var(--mut)}
+    .plan .alt{font-size:13px;color:var(--mut)}
+    .feat{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
+    .feat li{display:flex;gap:8px;align-items:flex-start}
+    .feat svg{width:16px;height:16px;flex:none;margin-top:3px}
+    .wf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:16px}
+    .wf input[type=email]{font:16px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px;min-height:50px}
+    .wf input[type=email]:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent)}
+    .wf .btn{min-height:50px}
+    .ok{font-size:14px;display:flex;gap:8px;align-items:flex-start;color:var(--mut);grid-column:1/-1;cursor:pointer}
+    .ok input{width:20px;height:20px;margin-top:1px;accent-color:var(--blue);flex:none}
+    .ok a{color:inherit}
+    .msg{grid-column:1/-1;font-size:15px;margin:2px 0 0;min-height:1.5em;color:var(--green);font-weight:600}
+    .msg.err{color:light-dark(#d92d20,#ff7b72)}
+    .ch{grid-column:1/-1;border:0;margin:0 0 6px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:8px}
+    .ch legend{font-weight:700;font-size:15px;padding:0;margin-bottom:8px}
+    .ch label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;font-size:13px;color:var(--mut);transition:border-color .15s,background .15s}
+    .ch label:has(input:checked){border-color:var(--blue);background:var(--blues)}
+    .ch input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--blue);flex:none}
+    .ch b{display:block;color:var(--ink);font-size:14px}
+    .tag{font-style:normal;font-size:11px;font-weight:700;color:var(--blue);border:1px solid var(--blue);border-radius:6px;padding:0 5px;margin-left:4px;vertical-align:1px;white-space:nowrap}
+    .tag.free{color:var(--green);border-color:currentColor}
+    @media(max-width:480px){.wf{grid-template-columns:1fr}}
+    </style>
+    <div class="panel wait" id="avisos" aria-labelledby="wt">
+      <h2 id="wt">Que no se te renueve nada que ya no usas</h2>
+      <p>Estamos preparando avisos unos días antes de cada cobro y antes de que acabe una prueba gratis, donde de verdad los vas a ver. Deja tu correo y te escribimos cuando esté lista. Un solo correo, sin spam.</p>
+      <div class="plans">
+        <div class="plan"><b>Gratis</b><span class="pr">0 €</span><ul class="feat">
+          <li><svg viewBox="0 0 16 16"><path d="m3.5 8.3 3 3 6-6.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Hasta 3 suscripciones</li>
+          <li><svg viewBox="0 0 16 16"><path d="m3.5 8.3 3 3 6-6.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Aviso por correo antes de cada cobro</li></ul></div>
+        <div class="plan pro"><span class="badge">Precio de fundador</span><b>Completo</b><span class="pr num">9,99 € <small>/año</small></span><span class="alt">Menos de 1 € al mes, para siempre. Después del lanzamiento costará 17,99 € al año (o 2,49 € pagando mes a mes).</span><ul class="feat">
+          <li><svg viewBox="0 0 16 16"><path d="m3.5 8.3 3 3 6-6.6" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Suscripciones sin límite</li>
+          <li><svg viewBox="0 0 16 16"><path d="m3.5 8.3 3 3 6-6.6" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Avisos en el móvil, en tu calendario y por Telegram, además del correo</li>
+          <li><svg viewBox="0 0 16 16"><path d="m3.5 8.3 3 3 6-6.6" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Aviso antes de que acabe cada prueba gratis</li>
+          <li><svg viewBox="0 0 16 16"><path d="m3.5 8.3 3 3 6-6.6" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Compartido con tu pareja o familia</li></ul></div>
+      </div>
+      <p class="note" style="margin:0">El precio de fundador es para quien se apunte a la lista antes del lanzamiento y se mantiene mientras sigas suscrito. Ahora no se cobra nada: solo te avisamos cuando esté lista.</p>
+      <form class="wf" id="waitForm" novalidate>
+        <fieldset class="ch"><legend>¿Dónde te vendrían mejor los avisos? Elige las que quieras</legend>
+          <label><input type="checkbox" name="canal" value="push" checked><span><b>Notificación en el móvil <em class="tag">Completo</em></b>Como la de cualquier app, aunque no abras la web</span></label>
+          <label><input type="checkbox" name="canal" value="calendario"><span><b>En tu calendario <em class="tag">Completo</em></b>Cada cobro aparece en Google, Apple u Outlook con su alarma</span></label>
+          <label><input type="checkbox" name="canal" value="telegram"><span><b>Telegram <em class="tag">Completo</em></b>Un mensaje de nuestro bot</span></label>
+          <label><input type="checkbox" name="canal" value="correo" checked><span><b>Correo <em class="tag free">Gratis</em></b>Un resumen antes de cada cobro</span></label>
+        </fieldset>
+        <input type="email" id="email" placeholder="tu@correo.com" autocomplete="email" aria-label="Tu correo" maxlength="254">
+        <input type="text" id="hp_x7" name="hp_x7" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+        <button class="btn" type="submit">Avisadme</button>
+        <label class="ok"><input type="checkbox" id="consent"> <span>Acepto que el responsable de esta web guarde mi correo solo para avisarme del lanzamiento. Más información y cómo borrarlo en la <a href="privacidad.html">política de privacidad</a>.</span></label>
+        <p class="msg" id="msg" role="status"></p>
+      </form>
+    </div>
+  </div>
+</section>
+
+
+<style>
+.faq{display:grid;gap:10px;max-width:860px}
+.faq h2{font-size:clamp(24px,3vw,32px);margin-bottom:8px}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 18px}
+.faq summary{cursor:pointer;font-weight:700;padding:16px 0;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:22px;line-height:1;color:var(--blue)}
+.faq details[open] summary::after{content:"–"}
+.faq details p{margin:0 0 16px;color:var(--mut)}
+</style>
+<section class="band" aria-labelledby="faqT" style="background:var(--bg2)">
+  <div class="in faq">
+    <h2 id="faqT">Preguntas frecuentes</h2>
+    <details><summary>¿Es gratis?</summary><p>La calculadora es gratis y lo será siempre. Los avisos tendrán un plan gratis (hasta 3 suscripciones, por correo) y uno Completo. Si te apuntas a la lista antes del lanzamiento, te quedas con el precio de fundador: 9,99 € al año mientras sigas suscrito. Después costará 17,99 € al año.</p></details>
+    <details><summary>¿Guardáis mis datos?</summary><p>Lo que marcas en la calculadora se queda en tu navegador: no pedimos registro ni acceso a tu banco. Solo si te apuntas a la lista guardamos tu correo y los avisos que prefieres, para escribirte cuando esté lista. Puedes pedir que lo borremos cuando quieras.</p></details>
+    <details><summary>¿De dónde salen los precios?</summary><p>De las webs oficiales, las tiendas de aplicaciones y la prensa española, revisados en diciembre de 2026. Algunos son aproximados porque el servicio no publica su precio en euros; lo indicamos en su tarjeta. Puedes cambiar cualquier precio.</p></details>
+    <details><summary>¿Cómo funcionarán los avisos?</summary><p>Apuntas tus suscripciones con su fecha de cobro y te avisamos unos días antes, y también antes de que acabe una prueba gratis, para que decidas a tiempo si la mantienes o la cancelas.</p></details>
+    <details><summary>¿Cancela las suscripciones por mí?</summary><p>No. Te avisa a tiempo; cancelar o no lo decides tú, desde la web o la app de cada servicio.</p></details>
+    <details><summary>¿Quién está detrás?</summary><p>Ojo al Cobro es un proyecto independiente hecho en España. No es un banco ni tiene relación con los servicios de la lista. Encontrarás el contacto del responsable en la política de privacidad.</p></details>
+  </div>
+</section>
+
+<style>
+#sbar{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px max(5vw,16px);background:color-mix(in srgb,var(--hero) 94%,transparent);backdrop-filter:blur(8px);color:var(--heroink);font-size:14px;border-top:1px solid #ffffff14}
+#sbar b{font-stretch:108%;font-weight:800;font-size:20px}
+#sbar .m{color:var(--heromut)}
+#sbar a{color:#fff;font-weight:700;white-space:nowrap;text-decoration:none;background:var(--blue);border-radius:999px;padding:8px 14px}
+#sbar .sm{display:none}
+@media(max-width:560px){#sbar .lg{display:none}#sbar .sm{display:inline}}
+.nudge{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:9;width:min(560px,calc(100% - 24px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 20px 50px -18px #0b122066;display:grid;gap:12px}
+.nudge[hidden]{display:none}
+.nudge p{margin:0;font-weight:600}
+.nudge div{display:flex;gap:8px;flex-wrap:wrap}
+.nudge textarea{width:100%;font:15px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px;resize:none}
+footer{font-size:13px;color:var(--mut);padding-top:0}
+footer a,footer button{color:inherit}
+.ghost{background:none;border:0;font:13px Archivo,system-ui,sans-serif;text-decoration:underline;cursor:pointer;padding:0;min-height:32px}
+</style>
+<footer class="band"><div class="in">Ojo al Cobro es una calculadora orientativa: los precios cambian y cada plan tiene sus condiciones. Revisa siempre lo que te cobran en tu banco. Los nombres de los servicios son marcas de sus dueños; esta web no está relacionada con ellos.<br>Tu selección solo se guarda en este navegador. <a href="privacidad.html">Privacidad</a> · <button class="ghost" type="button" id="wipe">Borrar mis datos de este navegador</button></div></footer>
+<div id="nudge" class="nudge" role="dialog" aria-live="polite" hidden><p id="nudgeTxt"></p><div><button class="btn" type="button" id="nudgeGo">Sí, avisadme</button><button class="btn sec" type="button" id="nudgeNo">Ahora no</button></div></div>
+<div id="shareBox" class="nudge" role="dialog" hidden><p id="shareMsg"></p><textarea id="shareTxt" rows="3" readonly aria-label="Texto para compartir"></textarea><div><button class="btn sec" type="button" id="shareClose">Cerrar</button></div></div>
+<div id="sbar"><span>Al año <b class="num" id="bAnio">0 €</b> <span class="m num" id="bMes"></span></span><a href="#avisos"><span class="lg">Avísame antes de cada cobro</span><span class="sm">Avísame</span></a></div>
+
+<script type="application/json" id="bajas">{"Netflix":{"s":["Entra en netflix.com/cancelplan e inicia sesión.","Pulsa «Cancelar».","Confirma con «Completar cancelación»."],"n":"Sigues viendo Netflix hasta el final del periodo pagado. Si no ves «Cancelar», te cobra otra empresa (operador, Apple…): cancela allí.","u":"https://help.netflix.com/es-ES/node/407"},"Disney+":{"s":["Entra en disneyplus.com desde el navegador e inicia sesión.","Elige tu perfil y entra en «Cuenta».","En «Suscripción», elige Disney+.","Pulsa «Cancelar suscripción»."],"n":"Mantienes el acceso hasta el final del periodo. Si pagas a través de Apple, Google o tu operador, cancela allí.","u":"https://help.disneyplus.com/es/article/disneyplus-es-ad-cancel"},"Amazon Prime":{"s":["En amazon.es, abre «Cuenta y listas».","Entra en «Mi suscripción a Amazon Prime».","Pulsa «Finalizar mi suscripción y ventajas».","Sigue las pantallas hasta confirmar la baja."],"n":"Amazon te enseñará varias ofertas para que te quedes: sigue hasta el último botón de finalizar.","u":"https://www.amazon.es/gp/help/customer/display.html?nodeId=GTJQ7QZY7QL2HK4Y"},"HBO Max":{"s":["Entra en hbomax.com/subscription e inicia sesión.","Pulsa «Cancela tu suscripción».","Confirma y apunta la fecha en que termina."],"n":"Si pagas con Apple, Google Play, Amazon o tu operador, cancela allí. Mantienes el acceso hasta el final del periodo.","u":"https://help.hbomax.com/ES-es/Answer/Detail/000002526"},"Movistar Plus+":{"s":["Entra en tu área de cliente de Movistar Plus+.","Abre «Mi suscripción».","Pulsa «Cancelar suscripción» y confirma."],"n":"Esto vale para Movistar Plus+ contratado solo. Si va en un paquete con fibra o móvil, la baja se tramita con Movistar.","u":"https://comunidad.movistar.es/kb/Movistartv/movistar-plus-c%C3%B3mo-darlo-de-baja/3905657"},"DAZN":{"s":["En la app o la web, toca tu perfil.","Ve a «Configuración de la cuenta» y luego «Suscripción».","Al final, pulsa «Cancelar suscripción».","Elige un motivo, rechaza las ofertas y confirma."],"n":"El plan anual es un compromiso de 12 meses y se sigue cobrando hasta el final. Si pagas vía Apple o Google, cancela allí.","u":"https://www.dazn.com/es-ES/help/articles/16194539395613"},"YouTube Premium":{"s":["Toca tu foto de perfil y entra en «Membresías de pago».","Elige tu membresía de Premium.","Toca «Continuar», elige un motivo y toca «Siguiente».","Toca «Sí, cancelar»."],"n":"Sigues con Premium hasta el final del periodo pagado. Si pagaste con Apple, cancela desde el iPhone.","u":"https://support.google.com/youtube/answer/6308278?hl=es"},"Spotify Premium":{"s":["Entra en tu cuenta en spotify.com y abre «Administrar tu plan».","Pulsa «Cancelar suscripción» y confirma."],"n":"Mantienes Premium hasta la siguiente fecha de cobro. Si pagas a través de tu operador, cancela con él.","u":"https://support.spotify.com/es/article/how-to-cancel-your-subscription/"},"Apple Music":{"s":["En el iPhone, abre Ajustes y toca tu nombre.","Toca «Suscripciones» y elige Apple Music.","Toca «Cancelar suscripción» (quizá tengas que bajar)."],"n":"También puedes hacerlo en music.apple.com. Si pagas con Google Play, cancela allí.","u":"https://support.apple.com/es-es/118428"},"iCloud+":{"s":["En el iPhone, abre Ajustes y toca tu nombre.","Toca «Suscripciones» y elige iCloud+.","Toca «Cancelar suscripción»."],"n":"Se aplica al final del periodo y vuelves a 5 GB gratis: revisa antes que tus fotos y copias quepan.","u":"https://support.apple.com/es-es/108318"},"Google One":{"s":["Abre la app Google One en Android.","Toca «Menú» y luego «Ajustes».","Toca «Cancelar membresía» y confirma."],"n":"Conservas el espacio hasta el final del periodo y luego bajas a 15 GB. Si pagaste desde el iPhone, cancela en el App Store.","u":"https://support.google.com/googleone/answer/9056360?hl=es"},"ChatGPT":{"s":["Entra en chatgpt.com y abre «Ajustes» desde tu perfil.","Ve a «Facturación».","En «Cancelar plan», pulsa «Cancelar»."],"n":"Hazlo al menos 24 horas antes del cobro. Si te suscribiste desde el iPhone o Android, cancela en la tienda; borrar la app no cancela.","u":"https://help.openai.com/en/articles/7232927"},"Microsoft 365":{"s":["Entra en account.microsoft.com/services con tu cuenta.","Busca tu Microsoft 365 y pulsa «Cancelar».","Rechaza las ofertas y confirma."],"n":"Al cancelar, tu OneDrive baja a 5 GB. Si compraste en Apple o Google, cancela allí.","u":"https://support.microsoft.com/es-ES/accounts-billing/subscriptions/where-can-i-manage-my-microsoft-365-subscription"},"PlayStation Plus":{"s":["En la PS5: Ajustes > Usuarios y cuentas > Cuenta.","Entra en Pago y suscripciones > Suscripciones > PlayStation Plus.","Pulsa «Cancelar suscripción»."],"n":"También puedes hacerlo desde la gestión de cuenta en el navegador. Mantienes las ventajas hasta el final del periodo pagado.","u":"https://www.playstation.com/es-es/support/subscriptions/cancel-playstation-plus/"},"Xbox Game Pass":{"s":["Entra en account.microsoft.com/services con tu cuenta Microsoft.","Busca Xbox Game Pass y pulsa «Administrar».","Elige «Cancelar suscripción» o «Desactivar la facturación periódica»."],"n":"Desactivar la facturación periódica evita el siguiente cobro y te deja jugar hasta el final del periodo.","u":"https://support.xbox.com/es-ES/help/subscriptions-billing/manage-subscriptions/cancel-recurring-billing-or-subscription"},"Basic-Fit":{"s":["Entra en My Basic-Fit o abre el formulario de cancelación.","Escribe tu número de socio y tu fecha de nacimiento.","Elige el motivo y pulsa «Enviar»."],"n":"Los planes con permanencia duran 52 semanas y hay preaviso: revisa tus condiciones antes de pedir la baja para no pagar un ciclo de más.","u":"https://www.basic-fit.com/es-es/service/cancellation"}}</script>
+<script type="application/json" id="data">
+[
+{"c":"Vídeo","n":"Netflix","p":[["Estándar con anuncios",8.99,"m"],["Estándar",14.99,"m"],["Premium",21.99,"m"]],"o":0,"d":1},
+{"c":"Vídeo","n":"Disney+","p":[["Estándar con anuncios",6.99,"m"],["Estándar",10.99,"m"],["Estándar anual",109.9,"a"],["Premium",15.99,"m"],["Premium anual",159.9,"a"]],"o":0},
+{"c":"Vídeo","n":"Amazon Prime","p":[["Prime anual",49.9,"a"],["Prime mensual",4.99,"m"],["Prime Estudiantes",2.49,"m"],["Prime Estudiantes anual",24.95,"a"]],"o":0,"d":0},
+{"c":"Vídeo","n":"HBO Max","p":[["Básico con anuncios",6.99,"m"],["Básico con anuncios anual",69.9,"a"],["Estándar",10.99,"m"],["Estándar anual",109.0,"a"],["Premium",15.99,"m"],["Premium anual",159.0,"a"]],"o":0},
+{"c":"Vídeo","n":"Movistar Plus+","p":[["Plan completo",9.99,"m"],["Plan completo anual",99.9,"a"],["Plan sin deportes",4.99,"m"]],"o":0},
+{"c":"Vídeo","n":"DAZN","p":[["Fútbol",29.99,"m"],["Premium",44.99,"m"],["Motor",29.99,"m"],["Baloncesto",14.99,"m"],["Made in USA",7.99,"m"],["DAZN GO",4.99,"m"],["Premium anual",351.99,"a"],["Fútbol anual",219.0,"a"]],"o":0},
+{"c":"Vídeo","n":"Filmin","p":[["Mensual",9.99,"m"],["Anual",99.0,"a"]],"o":0},
+{"c":"Vídeo","n":"SkyShowtime","p":[["Estándar con anuncios",5.99,"m"],["Estándar",8.99,"m"],["Premium",13.99,"m"]],"o":0},
+{"c":"Vídeo","n":"Apple TV","p":[["Mensual",9.99,"m"],["Anual",99.99,"a"]],"o":0},
+{"c":"Vídeo","n":"YouTube Premium","p":[["Individual",15.99,"m"],["Familiar",29.99,"m"],["Estudiante",10.49,"m"],["Lite",8.99,"m"]],"o":0},
+{"c":"Vídeo","n":"Crunchyroll","p":[["Fan",5.99,"m"],["Fan anual",47.99,"a"],["Mega Fan",7.49,"m"],["Mega Fan anual",59.99,"a"]],"o":0},
+{"c":"Vídeo","n":"Atresplayer Premium","p":[["Con anuncios",4.99,"m"],["Con anuncios anual",49.99,"a"],["Sin anuncios",7.99,"m"],["Sin anuncios anual",79.99,"a"],["Familiar",9.99,"m"],["Familiar anual",99.99,"a"]],"o":0},
+{"c":"Vídeo","n":"Mediaset Infinity+","p":[["Básico",5.99,"m"],["Básico anual",48.0,"a"],["Familiar",7.99,"m"],["Familiar anual",64.99,"a"]],"o":1},
+{"c":"Vídeo","n":"FlixOlé","p":[["Mensual",3.99,"m"],["Anual",39.99,"a"]],"o":1},
+{"c":"Música y audio","n":"Spotify Premium","p":[["Individual",11.99,"m"],["Estudiantes",6.49,"m"],["Duo",16.99,"m"],["Familiar",20.99,"m"]],"o":0,"d":0},
+{"c":"Música y audio","n":"Apple Music","p":[["Individual",11.99,"m"],["Familiar",19.99,"m"],["Estudiantes",6.99,"m"]],"o":0},
+{"c":"Música y audio","n":"Amazon Music Unlimited","p":[["Individual",12.99,"m"],["Familiar",22.99,"m"]],"o":0},
+{"c":"Música y audio","n":"YouTube Music Premium","p":[["Individual",13.99,"m"],["Familiar",25.99,"m"],["Estudiante",8.99,"m"]],"o":1},
+{"c":"Música y audio","n":"Tidal","p":[["Individual",12.99,"m"],["Familiar",21.99,"m"],["Estudiantes",5.49,"m"]],"o":0},
+{"c":"Música y audio","n":"Deezer","p":[["Premium",11.99,"m"]],"o":0},
+{"c":"Música y audio","n":"SoundCloud","p":[["Go+",12.99,"m"],["Go",9.99,"m"]],"o":0},
+{"c":"Música y audio","n":"Audible","p":[["Suscripción",9.99,"m"]],"o":0},
+{"c":"Música y audio","n":"Storytel","p":[["Estándar",6.99,"m"],["Familiar",9.99,"m"]],"o":1},
+{"c":"Música y audio","n":"Podimo","p":[["Premium",3.99,"m"],["Premium Pro",9.99,"m"]],"o":1},
+{"c":"Videojuegos","n":"Xbox Game Pass","p":[["Ultimate",26.99,"m"],["Premium",12.99,"m"],["Essential",8.99,"m"],["PC Game Pass",14.99,"m"]],"o":0},
+{"c":"Videojuegos","n":"PlayStation Plus","p":[["Essential",9.99,"m"],["Essential anual",71.99,"a"],["Extra",15.99,"m"],["Extra anual",125.99,"a"],["Premium",18.99,"m"],["Premium anual",151.99,"a"]],"o":0},
+{"c":"Videojuegos","n":"Nintendo Switch Online","p":[["Individual",19.99,"a"],["Familiar",34.99,"a"],["Individual + Paquete de expansión",39.99,"a"],["Familiar + Paquete de expansión",69.99,"a"]],"o":0},
+{"c":"Videojuegos","n":"EA Play","p":[["Mensual",5.99,"m"],["Anual",39.99,"a"]],"o":0},
+{"c":"Videojuegos","n":"Ubisoft+","p":[["Classics",7.99,"m"]],"o":1},
+{"c":"Videojuegos","n":"Apple Arcade","p":[["Mensual",6.99,"m"],["Anual",49.99,"a"]],"o":0},
+{"c":"Lectura y prensa","n":"Kindle Unlimited","p":[["Mensual",9.99,"m"]],"o":0},
+{"c":"Lectura y prensa","n":"El País","p":[["Digital",5.0,"m"]],"o":1},
+{"c":"Lectura y prensa","n":"El Mundo","p":[["Premium digital",11.99,"m"]],"o":1},
+{"c":"Lectura y prensa","n":"Everand","p":[["Mensual",11.99,"m"]],"o":1},
+{"c":"Inteligencia artificial","n":"ChatGPT","p":[["Plus",23,"m"],["Go",8,"m"],["Pro 100",103,"m"],["Pro 200",229,"m"]],"o":0},
+{"c":"Inteligencia artificial","n":"Claude","p":[["Pro",21.78,"m"],["Pro anual",217.8,"a"],["Max 5x",108.9,"m"],["Max 20x",217.8,"m"]],"o":0},
+{"c":"Inteligencia artificial","n":"Google AI (Gemini)","p":[["AI Pro",21.99,"m"],["AI Plus",4.99,"m"],["AI Ultra 5x",99.99,"m"],["AI Ultra 20x",219.99,"m"]],"o":0},
+{"c":"Inteligencia artificial","n":"Perplexity","p":[["Pro",20,"m"],["Pro anual",200,"a"],["Max",200,"m"]],"o":1},
+{"c":"Inteligencia artificial","n":"Midjourney","p":[["Basic",10,"m"],["Standard",30,"m"],["Pro",60,"m"],["Basic anual",96,"a"],["Standard anual",288,"a"]],"o":1},
+{"c":"Inteligencia artificial","n":"Grok (X Premium)","p":[["Premium",37.51,"m"],["Plus",9.68,"m"],["Super",127.05,"m"],["Ultra",254.1,"m"]],"o":1},
+{"c":"Inteligencia artificial","n":"Cursor","p":[["Pro",20,"m"]],"o":1},
+{"c":"Inteligencia artificial","n":"GitHub Copilot","p":[["Pro",10,"m"]],"o":1},
+{"c":"Nube y productividad","n":"iCloud+","p":[["50 GB",0.99,"m"],["200 GB",2.99,"m"],["2 TB",9.99,"m"],["6 TB",29.99,"m"]],"o":0,"d":1},
+{"c":"Nube y productividad","n":"Apple One","p":[["Individual",19.95,"m"],["Familiar",27.95,"m"],["Premium",36.95,"m"]],"o":0},
+{"c":"Nube y productividad","n":"Google One","p":[["100 GB",1.99,"m"],["100 GB anual",19.99,"a"],["2 TB (AI Plus)",9.99,"m"]],"o":1},
+{"c":"Nube y productividad","n":"Microsoft 365","p":[["Personal anual",99,"a"],["Personal mensual",10,"m"],["Familia anual",129,"a"],["Familia mensual",13,"m"],["Premium con Copilot anual",219,"a"],["Premium con Copilot mensual",22,"m"]],"o":0},
+{"c":"Nube y productividad","n":"Dropbox","p":[["Plus",9.99,"m"]],"o":1},
+{"c":"Nube y productividad","n":"Notion","p":[["Plus",10,"m"]],"o":1},
+{"c":"Nube y productividad","n":"Canva Pro","p":[["Pro mensual",12,"m"]],"o":0},
+{"c":"Nube y productividad","n":"Adobe Creative Cloud","p":[["Fotografía 1 TB",24.19,"m"],["Creative Cloud Pro (todas las apps)",79.3,"m"],["Fotografía 20 GB anual",144.33,"a"]],"o":0},
+{"c":"Nube y productividad","n":"CapCut Pro","p":[["Mensual",19.99,"m"],["Anual",179.99,"a"]],"o":1},
+{"c":"Seguridad y VPN","n":"1Password","p":[["Individual anual",53,"a"],["Familias anual",83.49,"a"]],"o":1},
+{"c":"Seguridad y VPN","n":"Bitwarden","p":[["Premium anual",19.8,"a"]],"o":1},
+{"c":"Seguridad y VPN","n":"NordVPN","p":[["Básico mensual",14.99,"m"],["Básico 2 años (oferta)",2.99,"m"],["Completo 2 años (oferta)",3.99,"m"]],"o":1},
+{"c":"Seguridad y VPN","n":"Surfshark","p":[["Starter 2 años",2.09,"m"],["One 2 años",2.39,"m"],["One+ 2 años",3.99,"m"]],"o":1},
+{"c":"Seguridad y VPN","n":"ExpressVPN","p":[["Básico mensual",11.49,"m"]],"o":0},
+{"c":"Seguridad y VPN","n":"Proton","p":[["Unlimited",12.99,"m"],["Unlimited anual",119.88,"a"],["Mail Plus",4.99,"m"],["Mail Plus anual",47.88,"a"],["Duo anual",179.88,"a"],["Family anual",287.88,"a"]],"o":0},
+{"c":"Idiomas y aprendizaje","n":"Duolingo","p":[["Super",8.49,"m"],["Super Familia",10.25,"m"]],"o":1},
+{"c":"Apps y servicios","n":"Tinder","p":[["Plus",9.99,"m"],["Gold",19.99,"m"],["Platinum",24.99,"m"]],"o":1},
+{"c":"Deporte y salud","n":"Headspace","p":[["Mensual",12.99,"m"]],"o":1},
+{"c":"Deporte y salud","n":"Calm","p":[["Premium mensual",14.99,"m"]],"o":1},
+{"c":"Deporte y salud","n":"Strava","p":[["Mensual",11.99,"m"],["Anual",79.99,"a"],["Familiar anual",139.99,"a"]],"o":1},
+{"c":"Deporte y salud","n":"MyFitnessPal Premium","p":[["Mensual",9.99,"m"]],"o":1},
+{"c":"Apps y servicios","n":"LinkedIn Premium","p":[["Career mensual",36.28,"m"],["Career anual",217.65,"a"]],"o":1},
+{"c":"Apps y servicios","n":"Telegram Premium","p":[["Mensual",5.49,"m"]],"o":1},
+{"c":"Apps y servicios","n":"Discord Nitro","p":[["Nitro",9.99,"m"],["Nitro anual",99.99,"a"],["Nitro Basic",2.99,"m"]],"o":1},
+{"c":"Apps y servicios","n":"Glovo Prime","p":[["Mensual",6.99,"m"]],"o":0},
+{"c":"Apps y servicios","n":"Uber One","p":[["Mensual",4.99,"m"]],"o":0},
+{"c":"Idiomas y aprendizaje","n":"Babbel","p":[["Mensual",13.49,"m"],["Anual",95.99,"a"]],"o":0},
+{"c":"Idiomas y aprendizaje","n":"Lingokids Plus","p":[["Mensual",14.99,"m"],["Anual",71.99,"a"]],"o":1},
+{"c":"Finanzas","n":"Revolut","p":[["Plus",3.99,"m"],["Premium",9.99,"m"],["Metal",15.99,"m"]],"o":0},
+{"c":"Finanzas","n":"N26","p":[["Smart",4.9,"m"],["You",9.9,"m"],["Metal",16.9,"m"]],"o":0},
+{"c":"Seguridad y VPN","n":"Norton 360 Deluxe","p":[["Renovación anual",109.99,"a"],["Primer año (oferta)",34.99,"a"]],"o":0},
+{"c":"Seguridad y VPN","n":"Bitdefender Total Security","p":[["Anual, 5 dispositivos",31.99,"a"]],"o":1},
+{"c":"Seguridad y VPN","n":"McAfee+ Premium","p":[["Anual individual",89.95,"a"],["Anual (oferta)",34.95,"a"]],"o":1},
+{"c":"Deporte y salud","n":"Basic-Fit","p":[["Comfort (cada 4 semanas)",24.99,"m"],["Premium (cada 4 semanas)",29.99,"m"]],"o":0},
+{"c":"Deporte y salud","n":"Google Health Premium (Fitbit)","p":[["Mensual",8.99,"m"]],"o":0},
+{"c":"Deporte y salud","n":"Garmin Connect+","p":[["Mensual",8.99,"m"],["Anual",89.99,"a"]],"o":0},
+{"c":"Deporte y salud","n":"Freeletics Coach","p":[["Anual",79.99,"a"]],"o":1},
+{"c":"Videojuegos","n":"Google Play Pass","p":[["Mensual",4.99,"m"],["Anual",29.99,"a"]],"o":1},
+{"c":"Videojuegos","n":"Twitch Turbo","p":[["Mensual",11.99,"m"]],"o":1},
+{"c":"Nube y productividad","n":"Grammarly","p":[["Pro mensual",30,"m"],["Pro anual",144,"a"]],"o":1},
+{"c":"Lectura y prensa","n":"Readly","p":[["Mensual",12.99,"m"]],"o":1}
+]
+</script>
+
+<script>
+{
+// Pega aquí la dirección del Apps Script cuando esté publicado. Vacío = vista previa (no se envía nada).
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbw1DAqy9F5_87ly1T0hA_kAml_kmNWEECKCaZO_oymcZ1VmL0xKXMJH1146KW8khkmn/exec";
+
+const CATS = ["Vídeo","Música y audio","Videojuegos","Lectura y prensa","Inteligencia artificial","Nube y productividad","Seguridad y VPN","Finanzas","Deporte y salud","Idiomas y aprendizaje","Apps y servicios","Otras"];
+const CANALES = ["push","calendario","telegram","correo"];
+const POP = ["Netflix","Disney+","Amazon Prime","HBO Max","Movistar Plus+","DAZN","YouTube Premium","Spotify Premium","Apple Music","iCloud+","Google One","ChatGPT","Microsoft 365","PlayStation Plus","Xbox Game Pass","Basic-Fit"];
+const CAT_COL = {"Vídeo":"#ff5a5f","Música y audio":"#22c55e","Videojuegos":"#8b5cf6","Lectura y prensa":"#f59e0b","Inteligencia artificial":"#22d3ee","Nube y productividad":"#3b82f6","Seguridad y VPN":"#14b8a6","Finanzas":"#10b981","Deporte y salud":"#f43f5e","Idiomas y aprendizaje":"#eab308","Apps y servicios":"#ec4899","Otras":"#94a3b8"};
+const BRAND = {netflix:"#e50914",disney:"#0f3bd0",amazon:"#00a8e1",hbo:"#5b2fd6",movistar:"#019df4",dazn:"#f8f800",filmin:"#ff1f4b",skyshowtime:"#111",apple:"#1d1d1f",youtube:"#ff0000",crunchyroll:"#f47521",atresplayer:"#ff6b00",mediaset:"#ffd400",flixole:"#c8102e",spotify:"#1db954",tidal:"#111",deezer:"#a238ff",soundcloud:"#ff5500",audible:"#f7991c",storytel:"#ff501f",podimo:"#4b2bd6",xbox:"#107c10",playstation:"#0070d1",nintendo:"#e60012",ea:"#ff4747",ubisoft:"#0b55e6",kindle:"#ff9900",el:"#111",everand:"#1e7b85",readly:"#e5004f",chatgpt:"#10a37f",claude:"#d97757",google:"#4285f4",microsoft:"#0078d4",perplexity:"#20808d",midjourney:"#111",grok:"#111",cursor:"#111",github:"#24292f",icloud:"#3693f3",dropbox:"#0061ff",notion:"#111",canva:"#00c4cc",adobe:"#fa0f00",capcut:"#111",grammarly:"#15c39a","1password":"#0572ec",bitwarden:"#175ddc",nordvpn:"#4687ff",surfshark:"#178a9e",expressvpn:"#da3940",proton:"#6d4aff",norton:"#ffc700",bitdefender:"#ed1c24",mcafee:"#c01818",revolut:"#191c1f",n26:"#36a18b",duolingo:"#58cc02",babbel:"#ff6b00",lingokids:"#7a3cff",tinder:"#fd297b",headspace:"#ff7e1d",calm:"#3b7fd9",strava:"#fc4c02",myfitnesspal:"#0072ce",garmin:"#111",basic:"#ff7900",freeletics:"#111",linkedin:"#0a66c2",telegram:"#26a5e4",discord:"#5865f2",glovo:"#ffc244",uber:"#111",twitch:"#9146ff"};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const fold = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const eur = (v, d = 2) => (Number(v) || 0).toLocaleString("es-ES", {minimumFractionDigits: d, maximumFractionDigits: d}) + " €";
+const num = (v, max = 100000) => { const x = Number(String(v).replace(",", ".")); return Number.isFinite(x) ? Math.min(Math.max(x, 0), max) : 0; };
+const fmtIn = v => num(v).toFixed(2).replace(".", ",");
+const slug = s => fold(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const KEY = "calc-suscripciones-v4";
+const CONSENT_VER = "v1-2026-12";
+const MAX_CUSTOM = 50;
+const EMAIL_RE = /^[a-z0-9][a-z0-9._%+\-]{0,63}@[a-z0-9]([a-z0-9\-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9\-]{0,61}[a-z0-9])?)*\.[a-z]{2,24}$/;
+const ANTES = [1, 3, 7];               // días de antelación del aviso que se pueden elegir
+const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+
+// Fechas siempre en hora local (nunca toISOString).
+const pad = n => String(n).padStart(2, "0");
+const iso = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const parseDay = s => { if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null; const [y, m, d] = s.split("-").map(Number); const t = new Date(y, m - 1, d); return t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === d && y > 2000 && y < 2100 ? t : null; };
+const today = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); };
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const dim = (y, m) => new Date(y, m + 1, 0).getDate();
+const corta = d => d.getDate() + " " + MESES[d.getMonth()].slice(0, 3);
+
+let S = [];
+try { S = JSON.parse($("data").textContent); } catch (e) { S = []; }
+// Cómo darse de baja: pasos sacados de la ayuda oficial de cada servicio. Solo se aceptan enlaces https.
+let B = {};
+try { B = JSON.parse($("bajas").textContent) || {}; } catch (e) { B = {}; }
+const okUrl = u => typeof u === "string" && /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/[^\s"'<>]*)?$/i.test(u);
+function bajaHtml(s, open) {
+  const b = B[s.n];
+  if (!b || !Array.isArray(b.s) || !b.s.length || !okUrl(b.u)) return "";
+  const host = b.u.replace(/^https:\/\//, "").split("/")[0];
+  return `<details class="baja"${open ? " open" : ""}><summary>Cómo darte de baja</summary>
+    <ol>${b.s.slice(0, 6).map(p => `<li>${esc(String(p))}</li>`).join("")}</ol>
+    ${b.n ? `<p class="bn">${esc(String(b.n))}</p>` : ""}
+    <a class="blink" href="${esc(b.u)}" target="_blank" rel="noopener noreferrer nofollow">Ayuda oficial de ${esc(s.n)} <span aria-hidden="true">↗</span><span class="sr"> (abre ${esc(host)} en otra pestaña)</span></a>
+  </details>`;
+}
+S = S.filter(s => s && typeof s.n === "string" && Array.isArray(s.p) && s.p.length && CATS.includes(s.c));
+S.forEach(s => { s.id = slug(s.n); s.pop = POP.includes(s.n); });
+
+function brand(name, cat) {
+  const w = fold(name).split(/[\s+.\-]+/)[0];
+  return BRAND[w] || CAT_COL[cat] || "#8b93a1";
+}
+function textOn(hex) {
+  const h = hex.replace("#", ""), f = h.length === 3 ? h.split("").map(c => c + c).join("") : h;
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(f.slice(i, i + 2), 16));
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? "#111" : "#fff";
+}
+function initials(name) {
+  const w = name.replace(/[^\p{L}\p{N}\s+]/gu, "").split(/\s+/).filter(Boolean);
+  if (!w.length) return "?";
+  return (w.length > 1 && w[1].length > 1 && !/^(premium|plus|pro|music|one|online|essential|ultimate|unlimited|total|deluxe|connect|coach)$/i.test(w[1]) ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase();
+}
+
+// Lo guardado en el navegador se trata como no fiable: se revisa campo a campo antes de usarlo.
+function clean(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const out = {sel: {}, custom: [], antes: ANTES.includes(raw.antes) ? raw.antes : 3};
+  S.forEach(s => {
+    const x = raw.sel && typeof raw.sel === "object" ? raw.sel[s.id] : null;
+    if (!x || typeof x !== "object") return;
+    const plan = Number.isInteger(x.plan) && x.plan >= 0 && x.plan < s.p.length ? x.plan : 0;
+    out.sel[s.id] = {on: x.on === true, plan, price: num(x.price), rare: x.rare === true, ed: x.ed === true, dia: parseDay(x.dia) ? x.dia : ""};
+  });
+  if (Array.isArray(raw.custom)) raw.custom.slice(0, MAX_CUSTOM).forEach(c => {
+    if (!c || typeof c.n !== "string" || !c.n.trim()) return;
+    out.custom.push({id: "c" + out.custom.length, n: c.n.slice(0, 40), price: num(c.price), per: c.per === "a" ? "a" : "m", cat: CATS.includes(c.cat) ? c.cat : "Otras", rare: c.rare === true, on: c.on !== false, dia: parseDay(c.dia) ? c.dia : ""});
+  });
+  return out;
+}
+
+function ejemplo() {
+  const t = today(), out = {sel: {}, custom: [], antes: 3}, dias = [3, 9, 17, 24];
+  S.filter(s => Number.isInteger(s.d) && s.p[s.d]).forEach((s, i) => { out.sel[s.id] = {on: true, plan: s.d, price: s.p[s.d][1], rare: false, ed: false, dia: iso(addDays(t, dias[i % dias.length]))}; });
+  return out;
+}
+
+let st = {sel: {}, custom: [], antes: 3};
+let saved = null;
+try { ["calc-suscripciones-v1", "calc-suscripciones-v2", "calc-suscripciones-v3"].forEach(k => localStorage.removeItem(k)); saved = clean(JSON.parse(localStorage.getItem(KEY) || "null")); } catch (e) {}
+st = saved || ejemplo();
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+
+function item(s) {
+  if (!st.sel[s.id]) st.sel[s.id] = {on: false, plan: 0, price: s.p[0][1], rare: false, ed: false, dia: ""};
+  return st.sel[s.id];
+}
+
+let filt = {q: "", cat: "Todas", all: false};
+let adding = false;
+const pencil = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+
+function renderChips() {
+  const onCount = lines().length;
+  const used = CATS.filter(c => S.some(s => s.c === c));
+  const all = ["Todas", "Mis suscripciones", ...used];
+  $("chips").innerHTML = all.map(c => `<button class="chip" type="button" data-cat="${esc(c)}" aria-pressed="${filt.cat === c}">${esc(c)}${c === "Mis suscripciones" ? ` (${onCount})` : ""}</button>`).join("");
+}
+
+const fromTxt = s => { const p = s.p.reduce((a, b) => (b[2] === "a" ? b[1] / 12 : b[1]) < (a[2] === "a" ? a[1] / 12 : a[1]) ? b : a); return "desde " + eur(p[1]) + (p[2] === "a" ? "/año" : "/mes"); };
+
+function whenRow(dia, per) {
+  return `<label class="when"><span>${per === "a" ? "Próxima renovación" : "Día de cobro"}</span><input type="date" data-k="dia" value="${esc(dia || "")}" aria-label="${per === "a" ? "Fecha de la próxima renovación" : "Fecha del próximo cobro"}"></label>`;
+}
+
+function cardS(s) {
+  const x = item(s), pl = s.p[x.plan] || s.p[0], col = brand(s.n, s.c);
+  return `<article class="card${x.on ? " on" : ""}" data-id="${s.id}">
+    <div class="head"><span class="logo" style="background:${col};color:${textOn(col)}" aria-hidden="true">${esc(initials(s.n))}</span>
+      <div><div class="nm">${esc(s.n)}</div><div class="ct">${esc(s.c)}<span class="from"> · ${fromTxt(s)}</span></div></div>
+      <label class="sw"><input type="checkbox" data-k="on" ${x.on ? "checked" : ""} aria-label="La tengo: ${esc(s.n)}"><span></span></label></div>
+    <div class="body">
+    ${s.p.length > 1 ? `<select data-k="plan" aria-label="Plan de ${esc(s.n)}">${s.p.map((p, i) => `<option value="${i}"${i === x.plan ? " selected" : ""}>${esc(p[0])} · ${eur(p[1])}/${p[2] === "a" ? "año" : "mes"}</option>`).join("")}</select>` : `<div class="ct">${esc(pl[0])}</div>`}
+    <label class="price">${pencil}<input type="text" inputmode="decimal" maxlength="9" autocomplete="off" data-k="price" value="${fmtIn(x.price)}" aria-label="Precio que pagas por ${esc(s.n)}"><span class="per">€/${pl[2] === "a" ? "año" : "mes"}</span></label>
+    ${s.o ? '<p class="aprox">Precio aproximado: revísalo en tu factura</p>' : ""}
+    ${whenRow(x.dia, pl[2])}
+    ${bajaHtml(s, x.rare)}
+    <div class="meta"><span>${x.ed ? `Precio editado · <button class="link" type="button" data-k="reset">Restaurar ${eur(pl[1])}</button>` : "Toca el precio para cambiarlo"}</span>
+      <label class="rare"><input type="checkbox" data-k="rare" ${x.rare ? "checked" : ""}> Casi no la uso</label></div>
+    </div>
+  </article>`;
+}
+
+function cardC(c) {
+  const col = CAT_COL[c.cat] || CAT_COL.Otras;
+  return `<article class="card${c.on ? " on" : ""}" data-c="${esc(c.id)}">
+    <div class="head"><span class="logo" style="background:${col};color:${textOn(col)}" aria-hidden="true">${esc(initials(c.n))}</span>
+      <div><div class="nm">${esc(c.n)}</div><div class="ct">${esc(c.cat)} · añadida por ti</div></div>
+      <label class="sw"><input type="checkbox" data-k="on" ${c.on ? "checked" : ""} aria-label="La tengo: ${esc(c.n)}"><span></span></label></div>
+    <div class="body">
+    <select data-k="per" aria-label="Cada cuánto pagas ${esc(c.n)}"><option value="m"${c.per === "m" ? " selected" : ""}>Pago mensual</option><option value="a"${c.per === "a" ? " selected" : ""}>Pago anual</option></select>
+    <label class="price">${pencil}<input type="text" inputmode="decimal" maxlength="9" autocomplete="off" data-k="price" value="${fmtIn(c.price)}" aria-label="Precio que pagas por ${esc(c.n)}"><span class="per">€/${c.per === "a" ? "año" : "mes"}</span></label>
+    ${whenRow(c.dia, c.per)}
+    <div class="meta"><button class="link" type="button" data-k="del">Quitar</button><label class="rare"><input type="checkbox" data-k="rare" ${c.rare ? "checked" : ""}> Casi no la uso</label></div>
+    </div>
+  </article>`;
+}
+
+function cardAdd() {
+  if (!adding) return `<article class="card add"><button class="big" type="button" id="addOpen"><b>+</b>Añadir otra suscripción<span>Gimnasio, periódico, app… cualquiera que no esté en la lista</span></button></article>`;
+  return `<article class="card add"><form id="addForm" novalidate>
+    <b>Otra suscripción</b>
+    <input type="text" id="cName" placeholder="Nombre (ej.: Gimnasio)" maxlength="40" aria-label="Nombre">
+    <div class="row2"><input type="text" id="cPrice" placeholder="Precio €" maxlength="9" inputmode="decimal" autocomplete="off" aria-label="Precio en euros">
+      <select id="cPer" aria-label="Cada cuánto"><option value="m">al mes</option><option value="a">al año</option></select></div>
+    <select id="cCat" aria-label="Categoría">${CATS.map(c => `<option${c === "Otras" ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>
+    <div class="row2"><button class="btn sec" type="button" id="addCancel">Cancelar</button><button class="btn" type="submit">Añadir</button></div>
+  </form></article>`;
+}
+
+function visible(text, cat, on) {
+  const q = fold(filt.q.trim());
+  if (q && !fold(text + " " + cat).includes(q)) return false;
+  if (filt.cat === "Mis suscripciones") return on;
+  if (filt.cat !== "Todas" && filt.cat !== cat) return false;
+  return true;
+}
+
+function renderGrid() {
+  const short = filt.cat === "Todas" && !filt.q.trim() && !filt.all;
+  const cs = st.custom.filter(c => visible(c.n, c.cat, c.on)).map(cardC);
+  const list = S.filter(s => visible(s.n + " " + s.p.map(p => p[0]).join(" "), s.c, item(s).on));
+  const shownS = short ? list.filter(s => s.pop || item(s).on) : list;
+  const body = [...cs, ...shownS.map(cardS)];
+  const more = short && shownS.length < list.length ? `<div class="more"><button class="btn sec" type="button" id="showAll">Ver las ${S.length} suscripciones</button></div>` : "";
+  $("grid").innerHTML = (body.length ? body.join("") : `<p class="empty">${filt.cat === "Mis suscripciones" ? "Todavía no has activado ninguna." : "No hay ninguna con ese nombre. Añádela tú con el botón de abajo."}</p>`) + cardAdd() + more;
+  renderChips();
+}
+
+function active() {
+  const out = [];
+  S.forEach(s => {
+    const x = st.sel[s.id];
+    if (!x || !x.on) return;
+    const pl = s.p[x.plan] || s.p[0], v = num(x.price);
+    out.push({n: s.n, plan: s.p.length > 1 ? pl[0] : "", c: s.c, per: pl[2], v, m: pl[2] === "a" ? v / 12 : v, rare: x.rare, dia: x.dia});
+  });
+  st.custom.forEach(c => { if (!c.on) return; const v = num(c.price); out.push({n: c.n, plan: "", c: c.cat, per: c.per, v, m: c.per === "a" ? v / 12 : v, rare: c.rare, dia: c.dia}); });
+  return out;
+}
+const lines = () => active().sort((a, b) => b.m - a.m);
+
+// Próxima fecha de cobro a partir de hoy: los mensuales repiten el mismo día cada mes; los anuales, la misma fecha cada año.
+function nextCharge(l, from) {
+  const d = parseDay(l.dia); if (!d) return null;
+  if (l.per === "a") {
+    for (let y = from.getFullYear(); y <= from.getFullYear() + 1; y++) { const t = new Date(y, d.getMonth(), Math.min(d.getDate(), dim(y, d.getMonth()))); if (t >= from) return t; }
+    return null;
+  }
+  for (let k = 0; k < 2; k++) { const y = from.getFullYear(), m = from.getMonth() + k, t = new Date(y, m, Math.min(d.getDate(), dim(y + Math.floor(m / 12), m % 12))); if (t >= from) return t; }
+  return null;
+}
+
+let shown = 0, anim = 0;
+function countTo(el, to) {
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  cancelAnimationFrame(anim);
+  if (reduce) { shown = to; el.textContent = eur(to, 0); return; }
+  const from = shown, t0 = performance.now();
+  const step = t => { const k = Math.min(1, (t - t0) / 450), e = 1 - (1 - k) ** 3; shown = from + (to - from) * e; el.textContent = eur(shown, 0); if (k < 1) anim = requestAnimationFrame(step); };
+  anim = requestAnimationFrame(step);
+}
+
+const antesTxt = n => n === 7 ? "una semana" : n === 1 ? "1 día" : n + " días";
+const BELL = '<svg class="bell" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8a4 4 0 0 0-4 4v2.6L2.8 10.6c-.3.5 0 1.1.6 1.1h9.2c.6 0 .9-.6.6-1.1L12 8.4V5.8a4 4 0 0 0-4-4Zm-1.6 11a1.6 1.6 0 0 0 3.2 0Z" fill="currentColor"/></svg>';
+
+function renderCalendar(L) {
+  const t = today(), y = t.getFullYear(), m = t.getMonth(), n = dim(y, m), N = st.antes;
+  const first = (new Date(y, m, 1).getDay() + 6) % 7;
+  const byDay = {}, remDay = {};
+  L.forEach(l => {
+    const nx = nextCharge(l, new Date(y, m, 1));
+    if (nx && nx.getMonth() === m && nx.getFullYear() === y) (byDay[nx.getDate()] = byDay[nx.getDate()] || []).push(l);
+    // El aviso cae N días antes del cobro: puede ser de un cobro de este mes o de uno de primeros del mes que viene.
+    [nx, nextCharge(l, new Date(y, m + 1, 1))].forEach(c => {
+      if (!c) return; const a = addDays(c, -N);
+      if (a.getMonth() === m && a.getFullYear() === y && !(remDay[a.getDate()] || []).includes(l)) (remDay[a.getDate()] = remDay[a.getDate()] || []).push(l);
+    });
+  });
+  const monthTotal = Object.values(byDay).flat().reduce((a, l) => a + l.v, 0);
+  $("calTitle").textContent = `Tus cobros de ${MESES[m]}`;
+  $("calSub").textContent = monthTotal > 0 ? `${eur(monthTotal)} este mes en ${Object.values(byDay).flat().length} cobros` : "Pon la fecha de cobro en tus suscripciones para verlas aquí.";
+  let cells = ["L","M","X","J","V","S","D"].map(d => `<div class="dow">${d}</div>`).join("") + '<div class="pad"></div>'.repeat(first);
+  for (let d = 1; d <= n; d++) {
+    const its = byDay[d] || [], rs = remDay[d] || [], tot = its.reduce((a, l) => a + l.v, 0), isT = d === t.getDate(), past = d < t.getDate();
+    const tip = [its.length ? "Cobro: " + its.map(l => l.n).join(", ") : "", rs.length ? "Aviso: " + rs.map(l => l.n).join(", ") : ""].filter(Boolean).join(" · ");
+    cells += `<div class="day${its.length ? " has" : ""}${rs.length ? " rem" : ""}${isT ? " today" : ""}${past ? " past" : ""}"${tip ? ` title="${esc(tip)}"` : ""}><span class="dn">${d}</span>${rs.length ? BELL : ""}${its.length ? `<span class="dots">${its.slice(0, 4).map(l => `<i style="background:${CAT_COL[l.c] || CAT_COL.Otras}"></i>`).join("")}</span><span class="dt num">${eur(tot, tot >= 100 ? 0 : 2)}</span>` : ""}</div>`;
+  }
+  $("cal").innerHTML = cells;
+  document.querySelectorAll("[data-antes]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.antes === N)));
+  $("nextSub").textContent = `Con el plan Completo te avisaríamos ${antesTxt(N)} antes de cada cobro, en el móvil o en tu calendario.`;
+  const up = L.map(l => ({l, d: nextCharge(l, t)})).filter(x => x.d && x.d <= addDays(t, 45)).sort((a, b) => a.d - b.d).slice(0, 6);
+  const sinFecha = L.filter(l => !parseDay(l.dia)).length;
+  $("next").innerHTML = up.length ? up.map(({l, d}) => {
+    const k = Math.round((d - t) / 864e5), av = addDays(d, -N);
+    return `<li><span class="nd"><b>${corta(d)}</b><small>${k === 0 ? "hoy" : k === 1 ? "mañana" : "en " + k + " días"}</small></span><span class="nn"><b>${esc(l.n)}</b><small>${av >= t ? "Te avisaríamos el " + corta(av) : "Te avisaríamos hoy"}</small></span><span class="num">${eur(l.v)}</span></li>`;
+  }).join("") : '<li class="none">Ningún cobro en las próximas semanas.</li>';
+  $("sinFecha").textContent = sinFecha ? `${sinFecha === 1 ? "1 suscripción" : sinFecha + " suscripciones"} sin fecha de cobro: añádela en su tarjeta.` : "";
+}
+
+function renderSummary() {
+  const L = lines();
+  const mes = L.reduce((a, l) => a + l.m, 0), anio = mes * 12, dia = anio / 365;
+  const ahorro = L.filter(l => l.rare).reduce((a, l) => a + l.m * 12, 0);
+  countTo($("sAnio"), anio);
+  $("sMes").textContent = eur(mes);
+  $("sN").textContent = L.length;
+  $("sAhorro").textContent = ahorro > 0 ? eur(ahorro, 0) : "—";
+  $("sAhLbl").textContent = ahorro > 0 ? "ahorro posible al año" : "marca las que casi no usas";
+  $("sDia").textContent = `${eur(dia)} al día`;
+  $("tAnio").textContent = eur(anio, 0);
+  $("bAnio").textContent = eur(anio, 0);
+  $("bMes").textContent = "· " + eur(dia) + " al día";
+
+  const byCat = CATS.map(c => ({c, v: L.filter(l => l.c === c).reduce((a, l) => a + l.m, 0)})).filter(x => x.v > 0);
+  const R = 80, C = 2 * Math.PI * R, gap = byCat.length > 1 ? 2 : 0;
+  let off = 0;
+  $("donut").innerHTML = `<circle cx="100" cy="100" r="${R}" fill="none" stroke="#ffffff14" stroke-width="22"/>` + byCat.map(x => {
+    const len = mes ? x.v / mes * C : 0, seg = Math.max(0, len - gap);
+    const s = `<circle cx="100" cy="100" r="${R}" fill="none" stroke="${CAT_COL[x.c]}" stroke-width="22" stroke-dasharray="${seg.toFixed(2)} ${(C - seg).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`;
+    off += len; return s;
+  }).join("");
+  $("legend").innerHTML = byCat.map(x => `<span><i style="background:${CAT_COL[x.c]}"></i>${esc(x.c)} ${Math.round(x.v / mes * 100)} %</span>`).join("");
+
+  const max = L.length ? L[0].m : 1;
+  $("lines").innerHTML = L.length ? L.map(l => `<li class="${l.rare ? "rr" : ""}"><span class="n">${esc(l.n)}${l.plan ? ` <small>${esc(l.plan)}</small>` : ""}</span><span class="num">${eur(l.m)}</span><span class="lb"><i style="width:${(l.m / max * 100).toFixed(1)}%;background:${CAT_COL[l.c] || CAT_COL.Otras}"></i></span></li>`).join("") : '<li><span class="n" style="color:var(--mut)">Activa alguna suscripción para empezar</span></li>';
+  $("sumSub").textContent = L.length ? "Ordenadas de más cara a más barata, en euros al mes." : "Todavía no has activado ninguna.";
+  const cenas = Math.floor(anio / 25), cafes = Math.floor(anio / 1.5), horas = Math.round(anio / 10);
+  $("cmp").innerHTML = anio > 0 ? `<div><b class="num">${eur(dia)}</b>al día</div><div><b class="num">${cenas}</b>${cenas === 1 ? "cena" : "cenas"} de 25 €</div><div><b class="num">${cafes.toLocaleString("es-ES")}</b>cafés de 1,50 €</div><div><b class="num">${horas}</b>horas de trabajo a 10 €/h</div>` : "";
+  const sv = $("save");
+  if (ahorro > 0) { sv.hidden = false; sv.textContent = `Si cancelas las que casi no usas, te ahorras ${eur(ahorro, 0)} al año.`; }
+  else { sv.hidden = true; sv.textContent = ""; }
+  renderCalendar(L);
+  return {anio, n: L.length};
+}
+
+// Envía datos a la hoja de Google y devuelve true solo si el servidor confirma que los ha guardado.
+function send(o) {
+  if (!ENDPOINT) return Promise.resolve(false);
+  return fetch(ENDPOINT, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(o), referrerPolicy: "no-referrer"})
+    .then(r => r.json()).then(j => j && j.ok === true).catch(() => false);
+}
+
+// Contadores anónimos del recorrido (visita, pulsar «Avísame», compartir, aviso emergente). Cada uno, una vez por visita.
+const EVENTOS = ["visita", "clic_avisos", "compartir", "aviso_visto", "aviso_si", "baja"];
+const sentEv = {};
+function evt(name) {
+  if (!EVENTOS.includes(name) || sentEv[name]) return;
+  sentEv[name] = true;
+  try { if (sessionStorage.getItem("oac-ev-" + name)) return; sessionStorage.setItem("oac-ev-" + name, "1"); } catch (e) {}
+  send({t: "evento", e: name});
+}
+
+// Aviso suave a la tercera suscripción activada por la persona (una vez por visita).
+let nudged = false;
+try { nudged = sessionStorage.getItem("oac-nudge") === "1"; } catch (e) {}
+function maybeNudge(L) {
+  if (nudged || L.length < 3) return;
+  nudged = true;
+  try { sessionStorage.setItem("oac-nudge", "1"); } catch (e) {}
+  const anio = L.reduce((a, l) => a + l.m, 0) * 12;
+  $("nudgeTxt").textContent = `Pagas ${eur(anio, 0)} al año. ¿Te avisamos antes de cada cobro para que no se te renueve nada que no uses?`;
+  $("nudge").hidden = false;
+  evt("aviso_visto");
+}
+
+// Un "uso" anónimo (total y número de suscripciones) cuando la persona lleva 10 s sin tocar nada. Una vez por visita.
+let used = false, usoTimer = 0;
+function touched(chips, byUser) {
+  store();
+  renderSummary();
+  if (chips) renderChips();
+  if (byUser) maybeNudge(lines());
+  if (used) return;
+  clearTimeout(usoTimer);
+  usoTimer = setTimeout(() => { if (used) return; used = true; const f = renderSummary(); send({t: "uso", anio: Math.round(f.anio), n: f.n}); }, 10000);
+}
+
+function target(el) {
+  const card = el.closest(".card");
+  if (!card) return {};
+  if (card.dataset.id) { const s = S.find(z => z.id === card.dataset.id); return {card, s, x: s && item(s)}; }
+  if (card.dataset.c) { const c = st.custom.find(z => z.id === card.dataset.c); return {card, c}; }
+  return {card};
+}
+function rerenderCard(card, html) { const t = document.createElement("div"); t.innerHTML = html.trim(); card.replaceWith(t.firstChild); }
+
+$("grid").addEventListener("change", e => {
+  const k = e.target.dataset.k; if (!k) return;
+  const {card, s, x, c} = target(e.target); if (!card) return;
+  const o = x || c; if (!o) return;
+  if (k === "on") { o.on = e.target.checked; card.classList.toggle("on", o.on); touched(true, o.on); return; }
+  if (k === "rare") { o.rare = e.target.checked; const d = card.querySelector("details.baja"); if (d && o.rare) d.open = true; touched(); return; }
+  if (k === "dia") { o.dia = parseDay(e.target.value) ? e.target.value : ""; touched(); return; }
+  if (k === "plan" && s) { x.plan = Number(e.target.value); x.price = s.p[x.plan][1]; x.ed = false; x.on = true; rerenderCard(card, cardS(s)); touched(true, true); return; }
+  if (k === "per" && c) { c.per = e.target.value === "a" ? "a" : "m"; rerenderCard(card, cardC(c)); touched(); return; }
+});
+$("grid").addEventListener("input", e => {
+  if (e.target.dataset.k !== "price") return;
+  const {card, s, x, c} = target(e.target);
+  const o = x || c; if (!o) return;
+  o.price = num(e.target.value);
+  if (x) { const was = x.ed; x.ed = Math.abs(o.price - (s.p[x.plan] || s.p[0])[1]) > 0.004; if (was !== x.ed) { const m = card.querySelector(".meta span"); if (m) m.innerHTML = x.ed ? `Precio editado · <button class="link" type="button" data-k="reset">Restaurar ${eur((s.p[x.plan] || s.p[0])[1])}</button>` : "Toca el precio para cambiarlo"; } }
+  if (!o.on) { o.on = true; card.classList.add("on"); const sw = card.querySelector("[data-k=on]"); if (sw) sw.checked = true; touched(true, true); return; }
+  touched();
+});
+$("grid").addEventListener("click", e => {
+  if (e.target.closest("#addOpen")) { adding = true; renderGrid(); const n = $("cName"); if (n) n.focus(); return; }
+  if (e.target.id === "addCancel") { adding = false; renderGrid(); return; }
+  if (e.target.id === "showAll") { filt.all = true; renderGrid(); return; }
+  const k = e.target.dataset.k; if (!k) return;
+  const {card, s, x, c} = target(e.target);
+  if (k === "reset" && x) { x.price = (s.p[x.plan] || s.p[0])[1]; x.ed = false; rerenderCard(card, cardS(s)); touched(); }
+  if (k === "del" && c) { st.custom = st.custom.filter(z => z !== c); renderGrid(); touched(true); }
+});
+$("grid").addEventListener("submit", e => {
+  if (e.target.id !== "addForm") return;
+  e.preventDefault();
+  const n = $("cName").value.trim(), p = num($("cPrice").value);
+  if (!n) { $("cName").focus(); return; }
+  if (!(p > 0)) { $("cPrice").focus(); return; }
+  if (st.custom.length >= MAX_CUSTOM) return;
+  const cat = CATS.includes($("cCat").value) ? $("cCat").value : "Otras";
+  st.custom.unshift({id: "c" + Date.now(), n: n.slice(0, 40), price: p, per: $("cPer").value === "a" ? "a" : "m", cat, rare: false, on: true, dia: ""});
+  adding = false; filt.q = ""; $("q").value = "";
+  renderGrid(); touched(true, true);
+});
+$("q").addEventListener("input", e => { filt.q = e.target.value.slice(0, 60); renderGrid(); });
+$("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; filt.cat = b.dataset.cat; renderGrid(); });
+
+// Empezar de cero, con opción de deshacer durante unos segundos.
+let undoSnap = null, undoTimer = 0;
+$("reset").addEventListener("click", () => {
+  const b = $("reset");
+  if (undoSnap) { st = undoSnap; undoSnap = null; clearTimeout(undoTimer); b.textContent = "Empezar de cero"; renderGrid(); touched(true); return; }
+  undoSnap = JSON.parse(JSON.stringify(st));
+  st = {sel: {}, custom: [], antes: st.antes};
+  filt.cat = "Todas"; filt.q = ""; $("q").value = "";
+  renderGrid(); touched(true);
+  b.textContent = "Deshacer";
+  undoTimer = setTimeout(() => { undoSnap = null; b.textContent = "Empezar de cero"; }, 8000);
+});
+
+// Compartir el total: menú del sistema si existe, si no copiar, y si tampoco, mostrar el texto para copiarlo a mano.
+function shareText() {
+  const L = lines(), anio = L.reduce((a, l) => a + l.m, 0) * 12;
+  const url = location.protocol.startsWith("http") ? location.origin + location.pathname : "";
+  return `Pago ${eur(anio, 0)} al año en suscripciones (${eur(anio / 365)} al día). ¿Y tú? Calcúlalo gratis en Ojo al Cobro${url ? ": " + url : "."}`;
+}
+function share() {
+  evt("compartir");
+  const txt = shareText(), box = $("shareBox");
+  const show = () => { box.hidden = false; $("shareTxt").value = txt; $("shareMsg").textContent = "Copia este texto y compártelo donde quieras."; };
+  if (navigator.share) { navigator.share({text: txt}).catch(err => { if (!err || err.name !== "AbortError") show(); }); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => { box.hidden = false; $("shareTxt").value = txt; $("shareMsg").textContent = "Copiado. Pégalo en WhatsApp, Instagram o donde quieras."; }, show);
+    return;
+  }
+  show();
+}
+document.querySelectorAll("[data-share]").forEach(b => b.addEventListener("click", share));
+$("shareClose").addEventListener("click", () => { $("shareBox").hidden = true; });
+
+$("nudgeGo").addEventListener("click", () => { evt("aviso_si"); $("nudge").hidden = true; $("avisos").scrollIntoView({behavior: "smooth", block: "start"}); });
+$("nudgeNo").addEventListener("click", () => { $("nudge").hidden = true; });
+
+$("waitForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const m = $("msg"), email = $("email").value.trim().toLowerCase();
+  m.className = "msg";
+  if (email.length > 254 || !EMAIL_RE.test(email)) { m.classList.add("err"); m.textContent = "Revisa el correo, parece que falta algo."; return; }
+  if (!$("consent").checked) { m.classList.add("err"); m.textContent = "Marca la casilla para que podamos guardar tu correo."; return; }
+  const r = renderSummary();
+  if (!ENDPOINT) { m.textContent = "Vista previa: aquí todavía no se guardan los correos."; return; }
+  m.textContent = "Enviando…";
+  send({t: "correo", email, anio: Math.round(r.anio), n: r.n, c: CONSENT_VER, antes: st.antes, canales: [...document.querySelectorAll("input[name=canal]:checked")].map(i => i.value).filter(v => CANALES.includes(v)), hp: $("hp_x7").value}).then(ok => {
+    if (ok) { m.textContent = "¡Apuntado! Te escribiremos cuando los avisos estén listos."; $("email").value = ""; $("consent").checked = false; }
+    else { m.classList.add("err"); m.textContent = "No se ha podido enviar. Prueba otra vez en un momento."; }
+  });
+});
+$("wipe").addEventListener("click", () => {
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  st = {sel: {}, custom: [], antes: 3};
+  renderGrid(); renderSummary();
+  $("wipe").textContent = "Borrado";
+});
+
+document.addEventListener("click", e => { if (e.target.closest('a[href="#avisos"]')) evt("clic_avisos"); });
+$("grid").addEventListener("toggle", e => { if (e.target.matches && e.target.matches("details.baja") && e.target.open) evt("baja"); }, true);
+$("antes").addEventListener("click", e => {
+  const b = e.target.closest("[data-antes]"); if (!b) return;
+  const v = +b.dataset.antes; if (!ANTES.includes(v) || v === st.antes) return;
+  st.antes = v; store(); renderSummary();
+});
+
+renderGrid();
+renderSummary();
+evt("visita");
+}
+</script>
+</body>
+</html>
