@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fyDHoW8GKDm2nuyquSi2j1hMx6GFCHZPv1X8LUl44O8='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sPRfoh6truzvDbuqRQzStw+Ziq4r6AF4PcyH4hhaFoA='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ojo al Cobro</title>
 <meta name="referrer" content="no-referrer">
@@ -458,7 +458,7 @@ footer a,footer button{color:inherit}
 {"c":"Seguridad y VPN","n":"Norton 360 Deluxe","p":[["Renovación anual",109.99,"a"],["Primer año (oferta)",34.99,"a"]],"o":0},
 {"c":"Seguridad y VPN","n":"Bitdefender Total Security","p":[["Anual, 5 dispositivos",31.99,"a"]],"o":1},
 {"c":"Seguridad y VPN","n":"McAfee+ Premium","p":[["Anual individual",89.95,"a"],["Anual (oferta)",34.95,"a"]],"o":1},
-{"c":"Deporte y salud","n":"Basic-Fit","p":[["Comfort (cada 4 semanas)",24.99,"m"],["Premium (cada 4 semanas)",29.99,"m"]],"o":0},
+{"c":"Deporte y salud","n":"Basic-Fit","p":[["Comfort",24.99,"s"],["Premium",29.99,"s"],["Ultimate",34.99,"s"]],"o":0},
 {"c":"Deporte y salud","n":"Google Health Premium (Fitbit)","p":[["Mensual",8.99,"m"]],"o":0},
 {"c":"Deporte y salud","n":"Garmin Connect+","p":[["Mensual",8.99,"m"],["Anual",89.99,"a"]],"o":0},
 {"c":"Deporte y salud","n":"Freeletics Coach","p":[["Anual",79.99,"a"]],"o":1},
@@ -567,7 +567,7 @@ st = saved || ejemplo();
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
 function item(s) {
-  if (!st.sel[s.id]) st.sel[s.id] = {on: false, plan: 0, price: s.p[0][1], rare: false, ed: false, dia: ""};
+  if (!st.sel[s.id]) { const d0 = Number.isInteger(s.d) && s.p[s.d] ? s.d : 0; st.sel[s.id] = {on: false, plan: d0, price: s.p[d0][1], rare: false, ed: false, dia: ""}; }
   return st.sel[s.id];
 }
 
@@ -582,7 +582,10 @@ function renderChips() {
   $("chips").innerHTML = all.map(c => `<button class="chip" type="button" data-cat="${esc(c)}" aria-pressed="${filt.cat === c}">${esc(c)}${c === "Mis suscripciones" ? ` (${onCount})` : ""}</button>`).join("");
 }
 
-const fromTxt = s => { const p = s.p.reduce((a, b) => (b[2] === "a" ? b[1] / 12 : b[1]) < (a[2] === "a" ? a[1] / 12 : a[1]) ? b : a); return "desde " + eur(p[1]) + (p[2] === "a" ? "/año" : "/mes"); };
+// Periodos: "m" mensual, "a" anual, "s" cada 4 semanas (13 cobros al año, como Basic-Fit).
+const mensual = (v, per) => per === "a" ? v / 12 : per === "s" ? v * 13 / 12 : v;
+const perTxt = per => per === "a" ? "año" : per === "s" ? "4 semanas" : "mes";
+const fromTxt = s => { const p = s.p.reduce((a, b) => mensual(b[1], b[2]) < mensual(a[1], a[2]) ? b : a); return "desde " + eur(p[1]) + "/" + perTxt(p[2]); };
 
 function whenRow(dia, per) {
   return `<label class="when"><span>${per === "a" ? "Próxima renovación" : "Día de cobro"}</span><input type="date" data-k="dia" value="${esc(dia || "")}" aria-label="${per === "a" ? "Fecha de la próxima renovación" : "Fecha del próximo cobro"}"></label>`;
@@ -595,8 +598,8 @@ function cardS(s) {
       <div><div class="nm">${esc(s.n)}</div><div class="ct">${esc(s.c)}<span class="from"> · ${fromTxt(s)}</span></div></div>
       <label class="sw"><input type="checkbox" data-k="on" ${x.on ? "checked" : ""} aria-label="La tengo: ${esc(s.n)}"><span></span></label></div>
     <div class="body">
-    ${s.p.length > 1 ? `<select data-k="plan" aria-label="Plan de ${esc(s.n)}">${s.p.map((p, i) => `<option value="${i}"${i === x.plan ? " selected" : ""}>${esc(p[0])} · ${eur(p[1])}/${p[2] === "a" ? "año" : "mes"}</option>`).join("")}</select>` : `<div class="ct">${esc(pl[0])}</div>`}
-    <label class="price">${pencil}<input type="text" inputmode="decimal" maxlength="9" autocomplete="off" data-k="price" value="${fmtIn(x.price)}" aria-label="Precio que pagas por ${esc(s.n)}"><span class="per">€/${pl[2] === "a" ? "año" : "mes"}</span></label>
+    ${s.p.length > 1 ? `<select data-k="plan" aria-label="Plan de ${esc(s.n)}">${s.p.map((p, i) => `<option value="${i}"${i === x.plan ? " selected" : ""}>${esc(p[0])} · ${eur(p[1])}/${perTxt(p[2])}</option>`).join("")}</select>` : `<div class="ct">${esc(pl[0])}</div>`}
+    <label class="price">${pencil}<input type="text" inputmode="decimal" maxlength="9" autocomplete="off" data-k="price" value="${fmtIn(x.price)}" aria-label="Precio que pagas por ${esc(s.n)}"><span class="per">€/${pl[2] === "s" ? "4 sem." : perTxt(pl[2])}</span></label>
     ${s.o ? '<p class="aprox">Precio aproximado: revísalo en tu factura</p>' : ""}
     ${whenRow(x.dia, pl[2])}
     ${bajaHtml(s, x.rare)}
@@ -658,7 +661,7 @@ function active() {
     const x = st.sel[s.id];
     if (!x || !x.on) return;
     const pl = s.p[x.plan] || s.p[0], v = num(x.price);
-    out.push({n: s.n, plan: s.p.length > 1 ? pl[0] : "", c: s.c, per: pl[2], v, m: pl[2] === "a" ? v / 12 : v, rare: x.rare, dia: x.dia});
+    out.push({n: s.n, plan: s.p.length > 1 ? pl[0] : "", c: s.c, per: pl[2], v, m: mensual(v, pl[2]), rare: x.rare, dia: x.dia});
   });
   st.custom.forEach(c => { if (!c.on) return; const v = num(c.price); out.push({n: c.n, plan: "", c: c.cat, per: c.per, v, m: c.per === "a" ? v / 12 : v, rare: c.rare, dia: c.dia}); });
   return out;
@@ -668,6 +671,11 @@ const lines = () => active().sort((a, b) => b.m - a.m);
 // Próxima fecha de cobro a partir de hoy: los mensuales repiten el mismo día cada mes; los anuales, la misma fecha cada año.
 function nextCharge(l, from) {
   const d = parseDay(l.dia); if (!d) return null;
+  if (l.per === "s") {
+    if (d >= from) return d;
+    const k = Math.ceil((from - d) / (28 * 864e5));
+    return addDays(d, 28 * k);
+  }
   if (l.per === "a") {
     for (let y = from.getFullYear(); y <= from.getFullYear() + 1; y++) { const t = new Date(y, d.getMonth(), Math.min(d.getDate(), dim(y, d.getMonth()))); if (t >= from) return t; }
     return null;
@@ -695,9 +703,10 @@ function renderCalendar(L) {
   const byDay = {}, remDay = {};
   L.forEach(l => {
     const nx = nextCharge(l, new Date(y, m, 1));
-    if (nx && nx.getMonth() === m && nx.getFullYear() === y) (byDay[nx.getDate()] = byDay[nx.getDate()] || []).push(l);
+    for (let c = nx; c && c.getMonth() === m && c.getFullYear() === y; c = l.per === "s" ? addDays(c, 28) : null) (byDay[c.getDate()] = byDay[c.getDate()] || []).push(l);
     // El aviso cae N días antes del cobro: puede ser de un cobro de este mes o de uno de primeros del mes que viene.
-    [nx, nextCharge(l, new Date(y, m + 1, 1))].forEach(c => {
+    const enMes = []; for (let c = nx; c && c.getMonth() === m && c.getFullYear() === y; c = l.per === "s" ? addDays(c, 28) : null) enMes.push(c);
+    [...enMes, nextCharge(l, new Date(y, m + 1, 1))].forEach(c => {
       if (!c) return; const a = addDays(c, -N);
       if (a.getMonth() === m && a.getFullYear() === y && !(remDay[a.getDate()] || []).includes(l)) (remDay[a.getDate()] = remDay[a.getDate()] || []).push(l);
     });
