@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sPRfoh6truzvDbuqRQzStw+Ziq4r6AF4PcyH4hhaFoA='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wM7FAYwd83bow8+3JnR4jBFMYVCb8QUkqZ+YGytfzOY='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ojo al Cobro</title>
 <meta name="referrer" content="no-referrer">
@@ -147,6 +147,14 @@ h1,h2,h3,.fig-n{font-family:Archivo,system-ui,sans-serif;font-stretch:108%;font-
 .sw input:checked+span::after{transform:translateX(20px)}
 .sw input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
 .card select{width:100%;font:15px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--soft);border:1px solid transparent;border-radius:11px;padding:0 10px;min-height:44px}
+.pricebox{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:stretch}
+.card .persel{width:auto;font:700 14px Archivo,system-ui,sans-serif;color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--card));border:1px solid color-mix(in srgb,var(--blue) 25%,transparent);border-radius:11px;padding:0 30px 0 12px;min-height:46px;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232f6bff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
+.card .persel:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.equiv{margin:-6px 2px 0;font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+.when span{display:inline-flex;align-items:center;gap:7px}
+.when svg{width:16px;height:16px;color:var(--mut);flex:none}
+.foot{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:10px;margin-top:2px}
+.foot .baja{border-top:0;padding-top:0}
 .price{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:11px;padding:0 12px;min-height:46px;border:1px solid transparent;transition:border-color .15s,background .15s}
 .price:focus-within{border-color:var(--blue);background:var(--card);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 15%,transparent)}
 .price svg{width:15px;height:15px;stroke:var(--mut);flex:none}
@@ -184,7 +192,7 @@ h1,h2,h3,.fig-n{font-family:Archivo,system-ui,sans-serif;font-stretch:108%;font-
 .from{display:none}
 .aprox{margin:-4px 0 0;font-size:12px;color:var(--mut)}
 .when{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
-.when input{font:15px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--soft);border:1px solid transparent;border-radius:10px;padding:0 10px;min-height:40px;max-width:11.5em}
+.when input,.when select{font:15px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--soft);border:1px solid transparent;border-radius:10px;padding:0 10px;min-height:40px;max-width:11.5em}
 .card:not(.on) .when{display:none}
 .more{grid-column:1/-1;display:flex;justify-content:center;padding-top:6px}
 @media(max-width:600px){.card{padding:12px 14px;gap:10px}.card:not(.on) .body{display:none}.card:not(.on) .from{display:inline}.card:not(.on):hover{transform:none}}
@@ -537,6 +545,11 @@ function initials(name) {
   return (w.length > 1 && w[1].length > 1 && !/^(premium|plus|pro|music|one|online|essential|ultimate|unlimited|total|deluxe|connect|coach)$/i.test(w[1]) ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase();
 }
 
+// Periodos: "m" mensual, "s" cada 4 semanas (13 cobros al año, como Basic-Fit), "t" cada 3 meses, "a" anual.
+const PERS = [["m", "Cada mes"], ["s", "Cada 4 semanas"], ["t", "Cada 3 meses"], ["a", "Cada año"]];
+const okPer = p => PERS.some(q => q[0] === p);
+const mensual = (v, per) => per === "a" ? v / 12 : per === "s" ? v * 13 / 12 : per === "t" ? v / 3 : v;
+const perTxt = per => per === "a" ? "año" : per === "s" ? "4 semanas" : per === "t" ? "3 meses" : "mes";
 // Lo guardado en el navegador se trata como no fiable: se revisa campo a campo antes de usarlo.
 function clean(raw) {
   if (!raw || typeof raw !== "object") return null;
@@ -545,11 +558,11 @@ function clean(raw) {
     const x = raw.sel && typeof raw.sel === "object" ? raw.sel[s.id] : null;
     if (!x || typeof x !== "object") return;
     const plan = Number.isInteger(x.plan) && x.plan >= 0 && x.plan < s.p.length ? x.plan : 0;
-    out.sel[s.id] = {on: x.on === true, plan, price: num(x.price), rare: x.rare === true, ed: x.ed === true, dia: parseDay(x.dia) ? x.dia : ""};
+    out.sel[s.id] = {on: x.on === true, plan, price: num(x.price), rare: x.rare === true, ed: x.ed === true, dia: parseDay(x.dia) ? x.dia : "", per: okPer(x.per) ? x.per : ""};
   });
   if (Array.isArray(raw.custom)) raw.custom.slice(0, MAX_CUSTOM).forEach(c => {
     if (!c || typeof c.n !== "string" || !c.n.trim()) return;
-    out.custom.push({id: "c" + out.custom.length, n: c.n.slice(0, 40), price: num(c.price), per: c.per === "a" ? "a" : "m", cat: CATS.includes(c.cat) ? c.cat : "Otras", rare: c.rare === true, on: c.on !== false, dia: parseDay(c.dia) ? c.dia : ""});
+    out.custom.push({id: "c" + out.custom.length, n: c.n.slice(0, 40), price: num(c.price), per: okPer(c.per) ? c.per : "m", cat: CATS.includes(c.cat) ? c.cat : "Otras", rare: c.rare === true, on: c.on !== false, dia: parseDay(c.dia) ? c.dia : ""});
   });
   return out;
 }
@@ -582,29 +595,37 @@ function renderChips() {
   $("chips").innerHTML = all.map(c => `<button class="chip" type="button" data-cat="${esc(c)}" aria-pressed="${filt.cat === c}">${esc(c)}${c === "Mis suscripciones" ? ` (${onCount})` : ""}</button>`).join("");
 }
 
-// Periodos: "m" mensual, "a" anual, "s" cada 4 semanas (13 cobros al año, como Basic-Fit).
-const mensual = (v, per) => per === "a" ? v / 12 : per === "s" ? v * 13 / 12 : v;
-const perTxt = per => per === "a" ? "año" : per === "s" ? "4 semanas" : "mes";
 const fromTxt = s => { const p = s.p.reduce((a, b) => mensual(b[1], b[2]) < mensual(a[1], a[2]) ? b : a); return "desde " + eur(p[1]) + "/" + perTxt(p[2]); };
 
+// Precio y periodo en una sola fila, con la equivalencia al mes y al año debajo.
+const PER_CORTO = {m: "cada mes", s: "cada 4 semanas", t: "cada 3 meses", a: "cada año"};
+const equivTxt = (v, per) => per === "m" ? `${eur(v * 12)} al año` : per === "a" ? `≈ ${eur(v / 12)} al mes` : `≈ ${eur(mensual(v, per))} al mes · ${eur(mensual(v, per) * 12)} al año`;
+function priceRow(v, per, nombre) {
+  return `<div class="pricebox"><label class="price">${pencil}<input type="text" inputmode="decimal" maxlength="9" autocomplete="off" data-k="price" value="${fmtIn(v)}" aria-label="Precio que pagas por ${esc(nombre)}"><span class="per">€</span></label>
+    <select class="persel" data-k="per" aria-label="Cada cuánto te cobran ${esc(nombre)}">${PERS.map(([k]) => `<option value="${k}"${k === per ? " selected" : ""}>${PER_CORTO[k]}</option>`).join("")}</select></div>
+    <p class="equiv">${equivTxt(v, per)}</p>`;
+}
+const calIco = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 function whenRow(dia, per) {
-  return `<label class="when"><span>${per === "a" ? "Próxima renovación" : "Día de cobro"}</span><input type="date" data-k="dia" value="${esc(dia || "")}" aria-label="${per === "a" ? "Fecha de la próxima renovación" : "Fecha del próximo cobro"}"></label>`;
+  return `<label class="when"><span>${calIco}${per === "a" ? "Próxima renovación" : "Próximo cobro"}</span><input type="date" data-k="dia" value="${esc(dia || "")}" aria-label="${per === "a" ? "Fecha de la próxima renovación" : "Fecha del próximo cobro"}"></label>`;
 }
 
 function cardS(s) {
-  const x = item(s), pl = s.p[x.plan] || s.p[0], col = brand(s.n, s.c);
+  const x = item(s), pl = s.p[x.plan] || s.p[0], col = brand(s.n, s.c), per = x.per || pl[2];
   return `<article class="card${x.on ? " on" : ""}" data-id="${s.id}">
     <div class="head"><span class="logo" style="background:${col};color:${textOn(col)}" aria-hidden="true">${esc(initials(s.n))}</span>
       <div><div class="nm">${esc(s.n)}</div><div class="ct">${esc(s.c)}<span class="from"> · ${fromTxt(s)}</span></div></div>
       <label class="sw"><input type="checkbox" data-k="on" ${x.on ? "checked" : ""} aria-label="La tengo: ${esc(s.n)}"><span></span></label></div>
     <div class="body">
     ${s.p.length > 1 ? `<select data-k="plan" aria-label="Plan de ${esc(s.n)}">${s.p.map((p, i) => `<option value="${i}"${i === x.plan ? " selected" : ""}>${esc(p[0])} · ${eur(p[1])}/${perTxt(p[2])}</option>`).join("")}</select>` : `<div class="ct">${esc(pl[0])}</div>`}
-    <label class="price">${pencil}<input type="text" inputmode="decimal" maxlength="9" autocomplete="off" data-k="price" value="${fmtIn(x.price)}" aria-label="Precio que pagas por ${esc(s.n)}"><span class="per">€/${pl[2] === "s" ? "4 sem." : perTxt(pl[2])}</span></label>
+    ${priceRow(x.price, per, s.n)}
     ${s.o ? '<p class="aprox">Precio aproximado: revísalo en tu factura</p>' : ""}
-    ${whenRow(x.dia, pl[2])}
+    ${whenRow(x.dia, per)}
+    <div class="foot">
     ${bajaHtml(s, x.rare)}
     <div class="meta"><span>${x.ed ? `Precio editado · <button class="link" type="button" data-k="reset">Restaurar ${eur(pl[1])}</button>` : "Toca el precio para cambiarlo"}</span>
       <label class="rare"><input type="checkbox" data-k="rare" ${x.rare ? "checked" : ""}> Casi no la uso</label></div>
+    </div>
     </div>
   </article>`;
 }
@@ -616,10 +637,9 @@ function cardC(c) {
       <div><div class="nm">${esc(c.n)}</div><div class="ct">${esc(c.cat)} · añadida por ti</div></div>
       <label class="sw"><input type="checkbox" data-k="on" ${c.on ? "checked" : ""} aria-label="La tengo: ${esc(c.n)}"><span></span></label></div>
     <div class="body">
-    <select data-k="per" aria-label="Cada cuánto pagas ${esc(c.n)}"><option value="m"${c.per === "m" ? " selected" : ""}>Pago mensual</option><option value="a"${c.per === "a" ? " selected" : ""}>Pago anual</option></select>
-    <label class="price">${pencil}<input type="text" inputmode="decimal" maxlength="9" autocomplete="off" data-k="price" value="${fmtIn(c.price)}" aria-label="Precio que pagas por ${esc(c.n)}"><span class="per">€/${c.per === "a" ? "año" : "mes"}</span></label>
+    ${priceRow(c.price, c.per, c.n)}
     ${whenRow(c.dia, c.per)}
-    <div class="meta"><button class="link" type="button" data-k="del">Quitar</button><label class="rare"><input type="checkbox" data-k="rare" ${c.rare ? "checked" : ""}> Casi no la uso</label></div>
+    <div class="foot"><div class="meta"><button class="link" type="button" data-k="del">Quitar</button><label class="rare"><input type="checkbox" data-k="rare" ${c.rare ? "checked" : ""}> Casi no la uso</label></div></div>
     </div>
   </article>`;
 }
@@ -630,7 +650,7 @@ function cardAdd() {
     <b>Otra suscripción</b>
     <input type="text" id="cName" placeholder="Nombre (ej.: Gimnasio)" maxlength="40" aria-label="Nombre">
     <div class="row2"><input type="text" id="cPrice" placeholder="Precio €" maxlength="9" inputmode="decimal" autocomplete="off" aria-label="Precio en euros">
-      <select id="cPer" aria-label="Cada cuánto"><option value="m">al mes</option><option value="a">al año</option></select></div>
+      <select id="cPer" aria-label="Cada cuánto"><option value="m">al mes</option><option value="s">cada 4 semanas</option><option value="t">cada 3 meses</option><option value="a">al año</option></select></div>
     <select id="cCat" aria-label="Categoría">${CATS.map(c => `<option${c === "Otras" ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>
     <div class="row2"><button class="btn sec" type="button" id="addCancel">Cancelar</button><button class="btn" type="submit">Añadir</button></div>
   </form></article>`;
@@ -661,27 +681,23 @@ function active() {
     const x = st.sel[s.id];
     if (!x || !x.on) return;
     const pl = s.p[x.plan] || s.p[0], v = num(x.price);
-    out.push({n: s.n, plan: s.p.length > 1 ? pl[0] : "", c: s.c, per: pl[2], v, m: mensual(v, pl[2]), rare: x.rare, dia: x.dia});
+    const per = x.per || pl[2];
+    out.push({n: s.n, plan: s.p.length > 1 ? pl[0] : "", c: s.c, per, v, m: mensual(v, per), rare: x.rare, dia: x.dia});
   });
-  st.custom.forEach(c => { if (!c.on) return; const v = num(c.price); out.push({n: c.n, plan: "", c: c.cat, per: c.per, v, m: c.per === "a" ? v / 12 : v, rare: c.rare, dia: c.dia}); });
+  st.custom.forEach(c => { if (!c.on) return; const v = num(c.price); out.push({n: c.n, plan: "", c: c.cat, per: c.per, v, m: mensual(v, c.per), rare: c.rare, dia: c.dia}); });
   return out;
 }
 const lines = () => active().sort((a, b) => b.m - a.m);
 
-// Próxima fecha de cobro a partir de hoy: los mensuales repiten el mismo día cada mes; los anuales, la misma fecha cada año.
+// Próxima fecha de cobro a partir de "from", tomando como referencia el día que puso el usuario (sirve tanto si es el último cobro como el próximo).
+const addMonths = (d, k) => { const m = d.getMonth() + k, y = d.getFullYear() + Math.floor(m / 12), mm = ((m % 12) + 12) % 12; return new Date(y, mm, Math.min(d.getDate(), dim(y, mm))); };
 function nextCharge(l, from) {
   const d = parseDay(l.dia); if (!d) return null;
-  if (l.per === "s") {
-    if (d >= from) return d;
-    const k = Math.ceil((from - d) / (28 * 864e5));
-    return addDays(d, 28 * k);
-  }
-  if (l.per === "a") {
-    for (let y = from.getFullYear(); y <= from.getFullYear() + 1; y++) { const t = new Date(y, d.getMonth(), Math.min(d.getDate(), dim(y, d.getMonth()))); if (t >= from) return t; }
-    return null;
-  }
-  for (let k = 0; k < 2; k++) { const y = from.getFullYear(), m = from.getMonth() + k, t = new Date(y, m, Math.min(d.getDate(), dim(y + Math.floor(m / 12), m % 12))); if (t >= from) return t; }
-  return null;
+  const at = l.per === "s" ? k => addDays(d, 28 * k) : k => addMonths(d, k * (l.per === "a" ? 12 : l.per === "t" ? 3 : 1));
+  let k = 0;
+  if (at(0) >= from) { while (at(k - 1) >= from && k > -400) k--; }
+  else { while (at(k) < from && k < 2000) k++; }
+  return at(k);
 }
 
 let shown = 0, anim = 0;
@@ -826,14 +842,16 @@ $("grid").addEventListener("change", e => {
   if (k === "on") { o.on = e.target.checked; card.classList.toggle("on", o.on); touched(true, o.on); return; }
   if (k === "rare") { o.rare = e.target.checked; const d = card.querySelector("details.baja"); if (d && o.rare) d.open = true; touched(); return; }
   if (k === "dia") { o.dia = parseDay(e.target.value) ? e.target.value : ""; touched(); return; }
-  if (k === "plan" && s) { x.plan = Number(e.target.value); x.price = s.p[x.plan][1]; x.ed = false; x.on = true; rerenderCard(card, cardS(s)); touched(true, true); return; }
-  if (k === "per" && c) { c.per = e.target.value === "a" ? "a" : "m"; rerenderCard(card, cardC(c)); touched(); return; }
+  if (k === "plan" && s) { x.plan = Number(e.target.value); x.price = s.p[x.plan][1]; x.ed = false; x.on = true; x.per = ""; rerenderCard(card, cardS(s)); touched(true, true); return; }
+  if (k === "per" && c) { c.per = okPer(e.target.value) ? e.target.value : "m"; rerenderCard(card, cardC(c)); touched(); return; }
+  if (k === "per" && s) { const v = e.target.value; x.per = okPer(v) && v !== (s.p[x.plan] || s.p[0])[2] ? v : ""; rerenderCard(card, cardS(s)); touched(); return; }
 });
 $("grid").addEventListener("input", e => {
   if (e.target.dataset.k !== "price") return;
   const {card, s, x, c} = target(e.target);
   const o = x || c; if (!o) return;
   o.price = num(e.target.value);
+  { const eq = card.querySelector(".equiv"), sel = card.querySelector('select[data-k="per"]'); if (eq && sel) eq.textContent = equivTxt(o.price, sel.value); }
   if (x) { const was = x.ed; x.ed = Math.abs(o.price - (s.p[x.plan] || s.p[0])[1]) > 0.004; if (was !== x.ed) { const m = card.querySelector(".meta span"); if (m) m.innerHTML = x.ed ? `Precio editado · <button class="link" type="button" data-k="reset">Restaurar ${eur((s.p[x.plan] || s.p[0])[1])}</button>` : "Toca el precio para cambiarlo"; } }
   if (!o.on) { o.on = true; card.classList.add("on"); const sw = card.querySelector("[data-k=on]"); if (sw) sw.checked = true; touched(true, true); return; }
   touched();
@@ -855,7 +873,7 @@ $("grid").addEventListener("submit", e => {
   if (!(p > 0)) { $("cPrice").focus(); return; }
   if (st.custom.length >= MAX_CUSTOM) return;
   const cat = CATS.includes($("cCat").value) ? $("cCat").value : "Otras";
-  st.custom.unshift({id: "c" + Date.now(), n: n.slice(0, 40), price: p, per: $("cPer").value === "a" ? "a" : "m", cat, rare: false, on: true, dia: ""});
+  st.custom.unshift({id: "c" + Date.now(), n: n.slice(0, 40), price: p, per: okPer($("cPer").value) ? $("cPer").value : "m", cat, rare: false, on: true, dia: ""});
   adding = false; filt.q = ""; $("q").value = "";
   renderGrid(); touched(true, true);
 });
