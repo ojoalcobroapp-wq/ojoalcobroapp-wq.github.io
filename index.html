@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wM7FAYwd83bow8+3JnR4jBFMYVCb8QUkqZ+YGytfzOY='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hOBJZh19+csUx3wmS5cR6XKidV/OC+SQEdpZlefjxGQ='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ojo al Cobro</title>
 <meta name="referrer" content="no-referrer">
@@ -50,6 +50,7 @@ h1,h2,h3,.fig-n{font-family:Archivo,system-ui,sans-serif;font-stretch:108%;font-
 .nav a.cta:hover{background:#ffffff14}
 .hgrid{position:relative;display:grid;gap:32px;align-items:center}
 @media(min-width:880px){.hgrid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+@media(max-width:879px){.hgrid{gap:0}.hgrid>div:first-child{display:contents}.hgrid>div:last-child{order:4;margin-top:26px}.hgrid>div:first-child>.stats{order:5}.hgrid>div:first-child>.hcta{order:6}.hcta a.btn[href="#avisos"]{display:none}.hgrid .donut{width:min(100%,280px,60vw)}.hgrid .legend{margin-top:10px}.hgrid .qf{margin-top:14px}}
 .hero h1{font-size:clamp(36px,5.2vw,58px);max-width:13ch;text-wrap:balance}
 .hero .lead{color:var(--heromut);margin:16px 0 0;max-width:46ch;font-size:17px}
 .trust{display:flex;flex-wrap:wrap;gap:8px 18px;margin:20px 0 0;padding:0;list-style:none;font-size:14px;color:#dfe5f2}
@@ -60,6 +61,21 @@ h1,h2,h3,.fig-n{font-family:Archivo,system-ui,sans-serif;font-stretch:108%;font-
 .stat b{display:block;font-size:clamp(19px,2.4vw,25px);font-stretch:108%;font-weight:800;color:#fff}
 .stat span{font-size:13px;color:var(--heromut)}
 .stat.save b{color:#4ade95}
+.qf{margin:22px auto 0;max-width:420px;background:#ffffff0d;border:1px solid #ffffff1f;border-radius:18px;padding:16px;display:grid;gap:10px;box-shadow:0 20px 50px #0006}
+.qt{margin:0;font-size:16px;font-weight:700;line-height:1.3;color:var(--heroink);text-wrap:balance}
+.qt b{color:#ffe14d}
+.qrow{display:grid;grid-template-columns:1fr auto;gap:8px}
+.qrow input{font:16px Archivo,system-ui,sans-serif;min-height:48px;border-radius:12px;border:1px solid #ffffff2e;background:#0b1330;color:#f5f7fb;padding:0 14px;min-width:0}
+.qrow input::placeholder{color:#8f9bb8}
+.qrow input:focus{outline:2px solid #5b8cff;outline-offset:1px}
+.qrow .btn{min-height:48px;white-space:nowrap}
+.qok{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.35;color:var(--heromut);cursor:pointer}
+.qok input{margin-top:2px;width:16px;height:16px;flex:none;accent-color:#2f6bff}
+.qok a{color:#c9d6ff}
+.qmsg{margin:0;font-size:14px;min-height:0;color:#7ee2a8}
+.qmsg:empty{display:none}
+.qmsg.err{color:#ff8a95}
+.hpx{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .hcta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 .hcta .btn{display:inline-flex;align-items:center;text-decoration:none}
 .hcta .btn.ghostw{background:#ffffff14;color:#fff;border:1px solid #ffffff2e}
@@ -99,6 +115,13 @@ h1,h2,h3,.fig-n{font-family:Archivo,system-ui,sans-serif;font-stretch:108%;font-
       <div>
         <div class="donut"><svg viewBox="0 0 200 200" id="donut" aria-hidden="true"></svg><div class="ctr"><span>Pagas al año</span><b class="fig-n num" id="sAnio">0 €</b><small id="sDia">0 € al día</small></div></div>
         <div class="legend" id="legend"></div>
+        <form class="qf" id="quickForm" novalidate>
+          <p class="qt" id="qTitle">¿Te avisamos antes de cada cobro? <b>Gratis.</b></p>
+          <div class="qrow"><input type="email" id="qEmail" placeholder="tu@correo.com" autocomplete="email" aria-label="Tu correo para los avisos" maxlength="254"><button class="btn" type="submit">Avísame</button></div>
+          <input type="text" id="qhp" name="qhp" tabindex="-1" autocomplete="off" aria-hidden="true" class="hpx">
+          <label class="qok"><input type="checkbox" id="qConsent"> <span>Acepto que guarden mi correo solo para avisarme del lanzamiento. <a href="privacidad.html">Privacidad</a></span></label>
+          <p class="qmsg" id="qMsg" role="status"></p>
+        </form>
       </div>
     </div>
   </div>
@@ -368,7 +391,8 @@ h1,h2,h3,.fig-n{font-family:Archivo,system-ui,sans-serif;font-stretch:108%;font-
 </section>
 
 <style>
-#sbar{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px max(5vw,16px);background:color-mix(in srgb,var(--hero) 94%,transparent);backdrop-filter:blur(8px);color:var(--heroink);font-size:14px;border-top:1px solid #ffffff14}
+#sbar.off{transform:translateY(110%)}
+#sbar{transition:transform .25s ease;position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px max(5vw,16px);background:color-mix(in srgb,var(--hero) 94%,transparent);backdrop-filter:blur(8px);color:var(--heroink);font-size:14px;border-top:1px solid #ffffff14}
 #sbar b{font-stretch:108%;font-weight:800;font-size:20px}
 #sbar .m{color:var(--heromut)}
 #sbar a{color:#fff;font-weight:700;white-space:nowrap;text-decoration:none;background:var(--blue);border-radius:999px;padding:8px 14px}
@@ -753,6 +777,7 @@ function renderSummary() {
   const mes = L.reduce((a, l) => a + l.m, 0), anio = mes * 12, dia = anio / 365;
   const ahorro = L.filter(l => l.rare).reduce((a, l) => a + l.m * 12, 0);
   countTo($("sAnio"), anio);
+  $("qTitle").innerHTML = anio > 0 ? `Pagas <b>${eur(anio, 0)} al año</b>. ¿Te avisamos antes de cada cobro? Gratis.` : "¿Te avisamos antes de cada cobro? <b>Gratis.</b>";
   $("sMes").textContent = eur(mes);
   $("sN").textContent = L.length;
   $("sAhorro").textContent = ahorro > 0 ? eur(ahorro, 0) : "—";
@@ -916,19 +941,26 @@ $("shareClose").addEventListener("click", () => { $("shareBox").hidden = true; }
 $("nudgeGo").addEventListener("click", () => { evt("aviso_si"); $("nudge").hidden = true; $("avisos").scrollIntoView({behavior: "smooth", block: "start"}); });
 $("nudgeNo").addEventListener("click", () => { $("nudge").hidden = true; });
 
-$("waitForm").addEventListener("submit", e => {
-  e.preventDefault();
-  const m = $("msg"), email = $("email").value.trim().toLowerCase();
-  m.className = "msg";
+// Alta en la lista de espera. "origen" dice desde qué formulario se apuntó (cabecera o el apartado completo).
+function alta(email, consent, canales, hp, m, origen, done) {
+  m.className = m.className.replace(/\berr\b/g, "").trim();
   if (email.length > 254 || !EMAIL_RE.test(email)) { m.classList.add("err"); m.textContent = "Revisa el correo, parece que falta algo."; return; }
-  if (!$("consent").checked) { m.classList.add("err"); m.textContent = "Marca la casilla para que podamos guardar tu correo."; return; }
+  if (!consent) { m.classList.add("err"); m.textContent = "Marca la casilla para que podamos guardar tu correo."; return; }
   const r = renderSummary();
   if (!ENDPOINT) { m.textContent = "Vista previa: aquí todavía no se guardan los correos."; return; }
   m.textContent = "Enviando…";
-  send({t: "correo", email, anio: Math.round(r.anio), n: r.n, c: CONSENT_VER, antes: st.antes, canales: [...document.querySelectorAll("input[name=canal]:checked")].map(i => i.value).filter(v => CANALES.includes(v)), hp: $("hp_x7").value}).then(ok => {
-    if (ok) { m.textContent = "¡Apuntado! Te escribiremos cuando los avisos estén listos."; $("email").value = ""; $("consent").checked = false; }
+  send({t: "correo", email, anio: Math.round(r.anio), n: r.n, c: CONSENT_VER, antes: st.antes, origen, canales: canales.filter(v => CANALES.includes(v)), hp}).then(ok => {
+    if (ok) { m.textContent = "¡Apuntado! Te escribiremos cuando los avisos estén listos."; done(); }
     else { m.classList.add("err"); m.textContent = "No se ha podido enviar. Prueba otra vez en un momento."; }
   });
+}
+$("quickForm").addEventListener("submit", e => {
+  e.preventDefault();
+  alta($("qEmail").value.trim().toLowerCase(), $("qConsent").checked, ["correo"], $("qhp").value, $("qMsg"), "cabecera", () => { $("qEmail").value = ""; $("qConsent").checked = false; });
+});
+$("waitForm").addEventListener("submit", e => {
+  e.preventDefault();
+  alta($("email").value.trim().toLowerCase(), $("consent").checked, [...document.querySelectorAll("input[name=canal]:checked")].map(i => i.value), $("hp_x7").value, $("msg"), "abajo", () => { $("email").value = ""; $("consent").checked = false; });
 });
 $("wipe").addEventListener("click", () => {
   try { localStorage.removeItem(KEY); } catch (e) {}
@@ -944,6 +976,13 @@ $("antes").addEventListener("click", e => {
   const v = +b.dataset.antes; if (!ANTES.includes(v) || v === st.antes) return;
   st.antes = v; store(); renderSummary();
 });
+
+// La barra fija de abajo se esconde mientras se ve un formulario de avisos (sobra y taparía el campo del correo).
+if ("IntersectionObserver" in window) {
+  const vis = new Set();
+  const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? vis.add(e.target) : vis.delete(e.target)); $("sbar").classList.toggle("off", vis.size > 0); }, {threshold: 0.2});
+  io.observe($("quickForm")); io.observe($("avisos"));
+}
 
 renderGrid();
 renderSummary();
