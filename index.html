@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hOBJZh19+csUx3wmS5cR6XKidV/OC+SQEdpZlefjxGQ='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KZFfeWkU1SVs4/7twZ46I0DkoRn3E8MQvnUNcDzfBDc='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ojo al Cobro</title>
 <meta name="referrer" content="no-referrer">
@@ -173,6 +173,8 @@ h1,h2,h3,.fig-n{font-family:Archivo,system-ui,sans-serif;font-stretch:108%;font-
 .pricebox{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:stretch}
 .card .persel{width:auto;font:700 14px Archivo,system-ui,sans-serif;color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--card));border:1px solid color-mix(in srgb,var(--blue) 25%,transparent);border-radius:11px;padding:0 30px 0 12px;min-height:46px;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232f6bff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
 .card .persel:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+[data-doble]:empty{display:none}.doble{margin:0;padding:10px 12px;border-radius:12px;background:#fff3c4;color:#4a3500;font-size:13px;line-height:1.35;display:grid;gap:2px;border:1px solid #f2d675}.doble b{font-size:14.5px}
+@media(prefers-color-scheme:dark){.doble{background:#3a2e08;color:#ffe9a3;border-color:#6b5512}}
 .equiv{margin:-6px 2px 0;font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums}
 .when span{display:inline-flex;align-items:center;gap:7px}
 .when svg{width:16px;height:16px;color:var(--mut);flex:none}
@@ -645,6 +647,7 @@ function cardS(s) {
     ${priceRow(x.price, per, s.n)}
     ${s.o ? '<p class="aprox">Precio aproximado: revísalo en tu factura</p>' : ""}
     ${whenRow(x.dia, per)}
+    <div data-doble>${dobleTxt(x.dia, per, num(x.price))}</div>
     <div class="foot">
     ${bajaHtml(s, x.rare)}
     <div class="meta"><span>${x.ed ? `Precio editado · <button class="link" type="button" data-k="reset">Restaurar ${eur(pl[1])}</button>` : "Toca el precio para cambiarlo"}</span>
@@ -663,6 +666,7 @@ function cardC(c) {
     <div class="body">
     ${priceRow(c.price, c.per, c.n)}
     ${whenRow(c.dia, c.per)}
+    <div data-doble>${dobleTxt(c.dia, c.per, num(c.price))}</div>
     <div class="foot"><div class="meta"><button class="link" type="button" data-k="del">Quitar</button><label class="rare"><input type="checkbox" data-k="rare" ${c.rare ? "checked" : ""}> Casi no la uso</label></div></div>
     </div>
   </article>`;
@@ -722,6 +726,30 @@ function nextCharge(l, from) {
   if (at(0) >= from) { while (at(k - 1) >= from && k > -400) k--; }
   else { while (at(k) < from && k < 2000) k++; }
   return at(k);
+}
+
+// Cobrando cada 28 días, una vez al año (aprox.) caen dos cobros en el mismo mes. Devuelve el próximo mes en el que pasa.
+function dobleCobro(l, from) {
+  if (l.per !== "s" || !parseDay(l.dia)) return null;
+  let a = nextCharge(l, new Date(from.getFullYear(), from.getMonth(), 1));
+  for (let i = 0; a && i < 30; i++) {
+    const b = addDays(a, 28);
+    if (b.getMonth() === a.getMonth() && b.getFullYear() === a.getFullYear() && b >= from) return {a, b};
+    a = b;
+  }
+  return null;
+}
+function dobleTxt(dia, per, v) {
+  if (per !== "s") return "";
+  const x = dobleCobro({dia, per}, today());
+  if (!x) return '<p class="doble"><span>Cobra cada 4 semanas, así que hay un mes en el que pagas dos veces. Pon tu fecha y te decimos cuál.</span></p>';
+  const m = MESES[x.a.getMonth()], y = x.a.getFullYear();
+  return `<p class="doble"><b>En ${m}${y !== today().getFullYear() ? " de " + y : ""} te cobra dos veces</b><span>El ${x.a.getDate()} y el ${x.b.getDate()} de ${m}: ${eur(2 * v)} ese mes</span></p>`;
+}
+
+function pintaDoble(card, o) {
+  const el = card.querySelector("[data-doble]"), sel = card.querySelector('select[data-k="per"]');
+  if (el && sel) el.innerHTML = dobleTxt(o.dia, sel.value, num(o.price));
 }
 
 let shown = 0, anim = 0;
@@ -866,7 +894,7 @@ $("grid").addEventListener("change", e => {
   const o = x || c; if (!o) return;
   if (k === "on") { o.on = e.target.checked; card.classList.toggle("on", o.on); touched(true, o.on); return; }
   if (k === "rare") { o.rare = e.target.checked; const d = card.querySelector("details.baja"); if (d && o.rare) d.open = true; touched(); return; }
-  if (k === "dia") { o.dia = parseDay(e.target.value) ? e.target.value : ""; touched(); return; }
+  if (k === "dia") { o.dia = parseDay(e.target.value) ? e.target.value : ""; pintaDoble(card, o); touched(); return; }
   if (k === "plan" && s) { x.plan = Number(e.target.value); x.price = s.p[x.plan][1]; x.ed = false; x.on = true; x.per = ""; rerenderCard(card, cardS(s)); touched(true, true); return; }
   if (k === "per" && c) { c.per = okPer(e.target.value) ? e.target.value : "m"; rerenderCard(card, cardC(c)); touched(); return; }
   if (k === "per" && s) { const v = e.target.value; x.per = okPer(v) && v !== (s.p[x.plan] || s.p[0])[2] ? v : ""; rerenderCard(card, cardS(s)); touched(); return; }
@@ -876,7 +904,7 @@ $("grid").addEventListener("input", e => {
   const {card, s, x, c} = target(e.target);
   const o = x || c; if (!o) return;
   o.price = num(e.target.value);
-  { const eq = card.querySelector(".equiv"), sel = card.querySelector('select[data-k="per"]'); if (eq && sel) eq.textContent = equivTxt(o.price, sel.value); }
+  { const eq = card.querySelector(".equiv"), sel = card.querySelector('select[data-k="per"]'); if (eq && sel) eq.textContent = equivTxt(o.price, sel.value); pintaDoble(card, o); }
   if (x) { const was = x.ed; x.ed = Math.abs(o.price - (s.p[x.plan] || s.p[0])[1]) > 0.004; if (was !== x.ed) { const m = card.querySelector(".meta span"); if (m) m.innerHTML = x.ed ? `Precio editado · <button class="link" type="button" data-k="reset">Restaurar ${eur((s.p[x.plan] || s.p[0])[1])}</button>` : "Toca el precio para cambiarlo"; } }
   if (!o.on) { o.on = true; card.classList.add("on"); const sw = card.querySelector("[data-k=on]"); if (sw) sw.checked = true; touched(true, true); return; }
   touched();
