@@ -8,20 +8,21 @@
 <meta name="referrer" content="no-referrer">
 <style>
 @font-face{font-family:Archivo;src:url(archivo-var.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0b0b0b,#f3f3f3);--grey:light-dark(#666,#a5a5a5);--line:light-dark(#e2e2e2,#2b2b2b);--red:light-dark(#e4002b,#ff4d6a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--ink:#f2f5ff;--mut:#a3b3de;--line:#1c2858;--gold:#ffd23f}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Archivo,system-ui,sans-serif;overflow-x:clip}
-main{max-width:720px;padding:clamp(24px,4vw,56px) max(5vw,16px);border-top:10px solid var(--red)}
-h1{font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05;font-size:clamp(30px,5vw,44px);margin:0 0 8px}
-h2{font-stretch:112%;font-weight:800;font-size:19px;margin:28px 0 6px}
-p,li{margin:6px 0}
-.note{color:var(--grey);font-size:14px}
-.todo{background:light-dark(#ffe3e8,#3a0d16);padding:0 4px}
+body{margin:0;background:#05081a radial-gradient(60% 420px at 18% 0,#2447d63d,transparent) no-repeat;color:var(--ink);font:16px/1.6 Archivo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:780px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px)}
+h1{font-stretch:122%;font-weight:880;letter-spacing:-.035em;line-height:1.04;font-size:clamp(30px,5vw,46px);margin:0 0 10px;text-wrap:balance}
+h2{font-stretch:116%;font-weight:850;letter-spacing:-.02em;font-size:21px;margin:34px 0 8px}
+p,li{margin:8px 0;color:#d3dcf8}
+.note{color:var(--mut);font-size:14px}
+.todo{background:#3a2d06;padding:0 4px}
 table{border-collapse:collapse;width:100%;font-size:15px}
-td{border-top:1px solid var(--line);padding:8px 6px;vertical-align:top}
-td:first-child{font-weight:700;width:9em}
-a{color:inherit}
+td{border-top:1.5px solid var(--line);padding:12px 8px 12px 0;vertical-align:top;color:#d3dcf8}
+td:first-child{font-weight:750;width:9em;color:var(--ink)}
+b{color:var(--ink)}
+a{color:var(--gold)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 </style>
 </head>
 <body>
@@ -42,7 +43,7 @@ a{color:inherit}
   <h2>Qué datos se guardan</h2>
   <ul>
     <li><b>Si te apuntas a la lista de espera:</b> tu correo, la fecha, el total anual y el número de suscripciones que tenías marcadas en ese momento, por qué medios prefieres recibir los avisos, con cuántos días de antelación los quieres, desde qué formulario de la página te apuntaste y la versión del texto de consentimiento que aceptaste. Elegir un medio (Telegram, calendario…) no nos da tu teléfono ni ningún otro dato: solo nos dice qué prefieres.</li>
-    <li><b>Al usar la calculadora:</b> una vez por visita se envía, sin ningún dato que te identifique, la fecha, el total anual y el número de suscripciones. También se cuentan, de forma anónima y una vez por visita, algunos pasos: entrar en la web, pulsar «Avísame», compartir tu total, abrir «Cómo darte de baja» o ver el aviso de la lista de espera. No se guarda tu dirección IP. Al enviar estos datos, tu navegador se conecta a los servidores de Google, que reciben la dirección IP como en cualquier conexión a internet.</li>
+    <li><b>Al usar la calculadora:</b> una vez por visita se envía, sin ningún dato que te identifique, la fecha, el total anual y el número de suscripciones. También se cuentan, de forma anónima y una vez por visita, algunos pasos: entrar en la web, pulsar uno de los botones de los avisos, compartir tu total, abrir «Darme de baja» o ver el aviso de la lista de espera. No se guarda tu dirección IP. Al enviar estos datos, tu navegador se conecta a los servidores de Google, que reciben la dirección IP como en cualquier conexión a internet.</li>
     <li><b>En tu navegador:</b> las suscripciones que marcas se guardan solo en tu propio navegador (almacenamiento local) para que no tengas que marcarlas otra vez. No salen de tu dispositivo y puedes borrarlas con el botón «Borrar mis datos de este navegador» al final de la calculadora.</li>
   </ul>
 
