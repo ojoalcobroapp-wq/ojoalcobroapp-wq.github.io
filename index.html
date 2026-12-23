@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OuriNXBj9W+OxCJ/MkNwTa+M5DEIcFJ0xAB2EEq/Y9g='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AfnJY/swHQfs5mC3lhWc5WtI50xR1L2LNsRSoAgcyxg='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ojo al Cobro</title>
 <meta name="referrer" content="no-referrer">
@@ -478,8 +478,8 @@ button.day{border:0;cursor:pointer;text-align:left;font:inherit;color:inherit}
 .fdias em{display:block;font-style:normal;font-size:11px;font-weight:600;color:var(--mut)}
 .fmes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fmes button{text-transform:capitalize;font-size:15.5px}
 .fdias button:hover,.fmes button:hover{background:#24367f}.fdias .hoy{box-shadow:inset 0 0 0 2px var(--blue)}
-.fdias .ok,.fmes .ok{background:linear-gradient(#ffa24a,#ee6200)!important;color:#2a0f00}
-.fdias .ok em{color:inherit}
+.fdias .elegida,.fmes .elegida{background:linear-gradient(#ffa24a,#ee6200)!important;color:#2a0f00}
+.fdias .elegida em{color:inherit}
 .fpie{display:flex;justify-content:space-between;padding:14px 20px 18px}.fpie .link{color:#c9d8ff;min-height:44px}.fpie [hidden]{display:none}
 .mdet .btn{min-height:44px;margin-top:6px}
 #sinFecha[hidden]{display:none}
@@ -1755,8 +1755,8 @@ function responde(v) {
 document.addEventListener("click", e => { if (e.target.closest("[data-fechas]")) abreFechas(); });
 $("fOp").addEventListener("click", e => {
   const f = e.target.closest("[data-fin]"); if (f) { $("fechas").close(); $("inicio").scrollIntoView({behavior: "smooth"}); elegir(+f.dataset.fin); return; }
-  const b = e.target.closest("[data-v]"); if (!b || b.classList.contains("ok")) return;
-  b.classList.add("ok"); setTimeout(() => responde(b.dataset.v), 190);
+  const b = e.target.closest("[data-v]"); if (!b || b.classList.contains("elegida")) return;
+  b.classList.add("elegida"); setTimeout(() => responde(b.dataset.v), 190);
 });
 $("fSalta").addEventListener("click", () => { medio = null; paso++; pregunta(); });
 $("fAtras").addEventListener("click", () => { if (medio !== null) medio = null; else if (paso) paso--; pregunta(); });
